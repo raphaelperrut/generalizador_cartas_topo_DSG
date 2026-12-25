@@ -15,7 +15,7 @@ from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.2.1"
+VERSAO = "0.2.2"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
