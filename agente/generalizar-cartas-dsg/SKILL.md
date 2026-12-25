@@ -55,7 +55,7 @@ as contagens das duas rodadas.
 
 | Queixa | Chave | Sentido |
 |---|---|---|
-| Edificações demais ou de menos | `edificacoes.distancia_generica_mm` | maior tira mais |
+| Edificações demais ou de menos | `edificacoes.distancia_generica_mm` (padrão 1,6 mm) | maior tira mais; 2,4 iguala a densidade da carta de origem em Palmas |
 | Quadras demais ou de menos | `viario.quadra_area_min_mm2`, `viario.quadra_largura_min_mm` | maior tira mais ruas |
 | Rotatórias pequenas | `viario.rotatoria_area_mm2` | maior converte mais em cruzamento |
 | Ruas sem saída | `viario.ponta_min_mm` | maior tira mais |

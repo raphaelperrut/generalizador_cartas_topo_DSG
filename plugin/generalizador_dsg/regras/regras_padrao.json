@@ -1,6 +1,6 @@
 {
  "titulo": "Regras de generalização - padrão DSG",
- "versao": "0.3.0",
+ "versao": "0.4.0",
  "nota": "Medidas em milímetros (ou mm²) NA CARTA de destino: a mesma regra serve para 1:50.000, 1:100.000 e 1:250.000. Os mínimos por classe vêm da Tabela 1 da ET-ADGV 3.0 (dados/et_adgv_30_tabela1.json); o que estiver em 'minimos' aqui prevalece. Campos marcados com fonte 'calibrar' não vêm de norma e devem ser ajustados com cartas reais.",
  "gerais": {
   "simplificacao_mm": 0.2,
@@ -96,15 +96,19 @@
   "distancia_min_mm": 20, "quadricula_mm": 80,
   "fonte": "ET-RDG 2025, item 2.2.6: mínimo de 20 mm entre pontos, um a cada quatro quadrículas UTM"
  },
- "edificacoes": {
+ "obras_continuas": {
+    "camadas": ["tra_ponte_l", "tra_tunel_l", "tra_passagem_elevada_viaduto_l"],
+    "comentario": "Trechos que se tocam, com os mesmos atributos e um nome contido no outro (Ponte Siqueira Campos, Ponte Governador José Wilson Siqueira Campos), são unidos com o nome mais completo."
+  },
+  "edificacoes": {
   "camadas": ["edf_*_p", "constr_edificacao_p", "cbge_deposito_geral_p", "snb_dep_abast_agua_p", "constr_deposito_p"],
   "genericas": ["edf_edificacao_p"],
   "generica_se": {"constr_edificacao_p": {"tipo": [0]}},
   "dentro_de_area_edificada": "so_nomeadas",
-  "distancia_generica_mm": 0.7,
+  "distancia_generica_mm": 1.6,
   "distancia_demais_mm": 1.0,
   "homonimos_mm": 6,
-  "fonte": "supressão em área edificada: ET-RDG 2025, item 2.1; distâncias: recomendação da pesquisa do projeto (35 m e 50 m em 1:50.000), pelo tamanho do símbolo da DSG mais 0,2 mm; calibrar"
+  "fonte": "supressão em área edificada: ET-RDG 2025, item 2.1; genéricas a 1,6 mm (80 m em 1:50.000), calibrado após avaliação da carta de Palmas em 25/12/2026; demais a 1,0 mm (50 m), recomendação da pesquisa do projeto"
  },
  "pontos": {
   "comentario": "Outras camadas de ponto: distância mínima entre símbolos da mesma camada.",

@@ -2,7 +2,7 @@
 
 Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0 e, em teste, 1:100.000 a partir das 1:50.000. Funciona como plugin do QGIS ou operado por um agente de IA. Trabalha só com vetores e nunca altera os dados de entrada.
 
-> **Protótipo, versão 0.3.0.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
+> **Protótipo, versão 0.4.0.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
 
 | Passagem | Situação |
 |---|---|
@@ -75,6 +75,8 @@ Para 1:100.000, use `--origem 50000 --escala 100000`.
 Os parâmetros ficam em [`regras_padrao.json`](plugin/generalizador_dsg/regras/regras_padrao.json), em milímetros na carta de destino. Para ajustar, não edite esse arquivo: crie um JSON só com o que muda, como em [`exemplo_ajustes.json`](agente/generalizar-cartas-dsg/exemplo_ajustes.json), e informe-o no plugin ou em `--regras`.
 
 Os mínimos de área e comprimento vêm da Tabela 1 da ET-ADGV 3.0. Os campos marcados como "calibrar" não vêm de norma. A equidistância padrão das curvas é de 20 m em 1:50.000 e 40 m em 1:100.000.
+
+Edificações genéricas ficam a pelo menos 1,6 mm entre si na carta (80 m em 1:50.000). Se ainda houver casas demais ou de menos, mude `edificacoes.distancia_generica_mm`: quanto maior o valor, menos edificações ficam.
 
 Linhas e áreas que tocam a moldura da folha são mantidas mesmo abaixo do mínimo, porque continuam na carta vizinha. Por isso podem aparecer polígonos muito pequenos junto à borda. Para desligar, use `gerais.manter_na_moldura`.
 

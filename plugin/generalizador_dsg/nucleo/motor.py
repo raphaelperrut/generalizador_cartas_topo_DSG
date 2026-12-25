@@ -15,7 +15,7 @@ from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.3.0"
+VERSAO = "0.4.0"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -199,8 +199,34 @@ class Motor:
             else:
                 novo += fs
         self.fs = novo
+        self._une_obras()
         self.info["pontas_ligadas_entre_folhas"] = ligadas
         self.info["pontas_sem_continuacao_entre_folhas"] = dict(sempar)
+
+    def _une_obras(self):
+        """Ponte ou túnel em trechos seguidos, com o nome por extenso num e abreviado noutro, vira um só."""
+        c = self.r["obras_continuas"]
+        palavras = lambda f: set(str(valor(f, "nome") or "").casefold().split())
+        porcam = defaultdict(list)
+        for f in self.tira(lambda f: f.tipo == "L" and self.r.casa(f.camada, c["camadas"])):
+            porcam[f.camada].append(f)
+        for cam, fs in porcam.items():
+            resto = lambda f: chave_atributos(f, self.ign | {"nome"})
+            mudou = True
+            while mudou:
+                mudou = False
+                for inc in rede.incidencia(fs).values():
+                    if len(inc) != 2:
+                        continue
+                    a, b = sorted((fs[i[0]] for i in inc), key=lambda f: len(palavras(f)))
+                    if palavras(a) and palavras(a) < palavras(b) and resto(a) == resto(b):
+                        k = next(k for k in a.atr if k.lower() == "nome")
+                        a.atr[k] = valor(b, "nome")
+                        mudou = True
+            m = rede.emenda(fs, self.chave)
+            if len(m) < len(fs):
+                self.log[cam]["trechos seguidos da mesma obra unidos"] += len(fs) - len(m)
+            self.fs += m
 
     def _costura_divisa(self, fs):
         # só as arestas sobre a divisa interessam: as demais bordas são livres
