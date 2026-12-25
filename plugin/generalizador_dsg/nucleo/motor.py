@@ -15,7 +15,7 @@ from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.5.3"
+VERSAO = "0.5.4"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -147,6 +147,7 @@ class Motor:
         self.une_folhas()
         self.etapa("Cobertura do solo e massas d'água", 20)
         self.cobertura()
+        self.so_onde_falta_referencia()
         self.etapa("Drenagem", 40)
         self.drenagem()
         self.etapa("Malha viária", 48)
@@ -641,6 +642,43 @@ class Motor:
             else:
                 self.log[f.camada]["área abaixo do mínimo"] += 1
         self.fs = fica
+
+    def so_onde_falta_referencia(self):
+        """Escola, unidade de saúde e igreja ficam só longe de outra referência (ET-RDG 2025, item 2.2.18).
+
+        Roda antes da malha viária, para a via não ser mantida como acesso a algo que sai.
+        """
+        r, c = self.r, self.r["edificacoes"]["so_onde_falta_referencia"]
+        if not c["camadas"]:
+            return
+        raio = r.m(c["distancia_mm"])
+        relevante = re.compile(c["nome_relevante"], re.I)
+        cand, ref = [], []
+        for f in self.fs:
+            if f.tipo not in "PA":
+                continue
+            nome = str(valor(f, "nome") or "")
+            if r.casa(f.camada, c["camadas"]) and not relevante.search(nome):
+                m = r.minimo(f.camada).get("area_min_mm2") or 0
+                if f.tipo == "P" or area_poligono(f.c) < m * r.mm2 and not self.toca_moldura(f):
+                    cand.append(f)
+                    continue
+            if nome and (r.casa(f.camada, c["referencias"]) or r.casa(f.camada, c["camadas"])):
+                ref.append(f)
+        gs = [geom(f) for f in ref]
+        idx = QgsSpatialIndex()
+        for i, g in enumerate(gs):
+            idx.addFeature(i, g.boundingBox())
+        cai = set()
+        # entre os candidatos, os de nome conhecido entram antes e servem de referência aos seguintes
+        for f in sorted(cand, key=lambda f: (valor(f, "nome") is None, f.camada, str(f.c))):
+            g = geom(f)
+            if any(gs[i].distance(g) < raio for i in idx.intersects(g.boundingBox().buffered(raio))):
+                cai.add(id(f))
+            else:
+                idx.addFeature(len(gs), g.boundingBox())
+                gs.append(g)
+        self.sai(self.tira(lambda f: id(f) in cai), "há outra referência por perto (ET-RDG)")
 
     def edificacoes(self):
         r, c = self.r, self.r["edificacoes"]
