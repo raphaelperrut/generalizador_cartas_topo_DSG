@@ -21,11 +21,8 @@ O motor usa apenas o Python que vem com o QGIS. Não há mais nada a instalar.
 
 ### Instalar
 
-1. Baixe este repositório (**Code > Download ZIP**) e descompacte.
-2. Na pasta descompactada, rode `python empacotar.py`. No Windows, use o OSGeo4W Shell, instalado com o QGIS. Isso cria `dist/generalizador_dsg.zip`.
-3. No QGIS, abra **Complementos > Gerenciar e instalar complementos > Instalar a partir do ZIP** e escolha esse arquivo.
-
-Sem gerar o zip: copie a pasta `plugin/generalizador_dsg` para a pasta `python/plugins` do seu perfil do QGIS (**Configurações > Perfis de usuário > Abrir pasta do perfil ativo**), reinicie o QGIS e ative o plugin.
+1. Baixe `generalizador_dsg.zip` na [versão mais recente](https://github.com/raphaelperrut/generalizador_cartas_topo_DSG/releases/latest). Não use o "Source code" nem o **Code > Download ZIP**, que não servem para instalar.
+2. No QGIS, abra **Complementos > Gerenciar e instalar complementos > Instalar a partir do ZIP** e escolha esse arquivo.
 
 ### Usar
 
@@ -39,7 +36,7 @@ Cada folha 1:50.000 precisa das quatro folhas 1:25.000 que a compõem (NO, NE, S
 
 O agente roda o motor, lê o relatório, ajusta as regras quando você pede e explica o resultado. Ele não desenha nem apaga feições: toda a geometria vem do motor.
 
-Rode `python empacotar.py` para gerar `dist/agente_generalizar-cartas-dsg.zip`, que reúne as instruções e o motor. Depois:
+Baixe `agente_generalizar-cartas-dsg.zip` na [versão mais recente](https://github.com/raphaelperrut/generalizador_cartas_topo_DSG/releases/latest). Ele reúne as instruções e o motor. Depois:
 
 - **Claude:** envie o zip em Configurações, na parte de habilidades (skills).
 - **Codex ou outro agente:** descompacte o zip e peça para seguir o `SKILL.md`.
@@ -87,6 +84,10 @@ O método de cada etapa e suas falhas conhecidas estão em [`docs/algoritmos.md`
 - Avenida de pista dupla com retornos pode ficar com uma pequena quebra no traçado.
 - Não há critério de largura para faixas de vegetação.
 - A entrada na EDGV Topo 1.4 está prevista, mas não foi testada.
+
+## Gerar os pacotes a partir do código
+
+Rode `python empacotar.py` na raiz do repositório. No Windows, use o OSGeo4W Shell, instalado com o QGIS. Os dois zips saem em `dist/`.
 
 ## Organização
 
