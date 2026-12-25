@@ -10,6 +10,7 @@
 | Relevo | Curvas a cada 20 m em 1:50.000 e 40 m em 1:100.000 (definição do projeto; a ET-RDG varia com o relevo), mestra a cada quinta; pontos cotados a pelo menos 20 mm entre si na carta | Não redesenha curva pela drenagem simplificada |
 | Edificações e pontos | Área abaixo do mínimo vira ponto; genérica dentro de área densamente edificada sai; símbolos próximos demais são reduzidos, com prioridade para os nomeados | Não desloca nem agrupa; o alinhamento de casas pode se perder |
 | Simplificação | Fronteiras comuns são simplificadas uma vez só (Douglas-Peucker em obras humanas, Visvalingam no que é natural), tolerância de 0,2 mm na carta (10 m em 1:50.000); onde surgiria cruzamento a tolerância cai | Cruzamentos que já existem na origem permanecem |
+| Moldura | Linha ou área que chega à moldura (até 5 m dela) fica com qualquer tamanho; a regra vale em todas as etapas acima | Polígonos muito pequenos podem aparecer junto à borda. Rio mais estreito que o mínimo ainda vira linha |
 | Conferência | Validade, vãos e sobreposição da cobertura, mínimos, continuidade entre folhas, contagem por classe | Não avalia legibilidade nem posição em relação à imagem |
 
 Base: ET-EDGV 3.0, ET-ADGV 3.0 (2018) e ET-RDG (2025). Não vêm de norma, e pedem calibração: tolerância de

@@ -45,6 +45,9 @@ Leia `relatorio.json` na pasta de saída:
    "classe não prevista na escala".
 6. `etapas.simplificacao.deslocamento_max_m` deve ficar até 0,28 mm na carta (14 m em 1:50.000, 28 m em 1:100.000), limite do PEC-PCD classe A.
 
+Linha ou área que toca a moldura fica mesmo abaixo do mínimo, porque continua na carta vizinha
+(`gerais.manter_na_moldura`). O relatório conta esses casos em `abaixo_do_minimo_cortadas_pela_moldura`: não são erro.
+
 ## Ajustar
 
 Medidas em mm na carta de destino (1 mm = 50 m em 1:50.000). Mude um parâmetro por vez, grave em pasta nova e compare

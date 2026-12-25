@@ -9,13 +9,13 @@ from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle, QgsSpatialIndex
 
 from . import cobertura as cob
 from . import folhas, pontos, rede, relatorio
-from .base import (Feicao, Grade, M, ProjecaoLocal, area_poligono, bbox, casa, chave_atributos,
+from .base import (Feicao, Grade, M, ProjecaoLocal, area_poligono, bbox, geom_de, casa, chave_atributos,
                    comprimento, geom, limpa_anel, partes, valor)
 from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.2.2"
+VERSAO = "0.3.0"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -89,6 +89,8 @@ class Motor:
         self.bmm = (*b0, *b1)
         self.cost_x = sorted(v for v in ox if b0[0] < v < b1[0])
         self.cost_y = sorted(v for v in oy if b0[1] < v < b1[1])
+        self.limites = self._limites()
+        self.tol_moldura = int(self.r["gerais"]["ajuste_entre_folhas_m"] * M)
         self.fs, corr = self.dd.feicoes(p)
         self.info["geometrias_corrigidas_na_leitura"] = corr
         nesp = (dx * dy) / (folhas.TAMANHO[o][0] * folhas.TAMANHO[o][1])
@@ -98,6 +100,31 @@ class Motor:
                            f"tem só {len(orig)} de {nesp:.0f} folhas de origem.")
         for f in self.fs:
             self.log[f.camada]["entrada"] += 1
+
+    def _limites(self):
+        """Lados das folhas de destino e limites dos dados (onde falta folha de origem vizinha)."""
+        lados = set()
+        for c in self.fol_d:
+            a, b = self.proj.ida(c[0], c[1]), self.proj.ida(c[2], c[3])
+            lados |= {(a[0], a[1], a[0], b[1]), (b[0], a[1], b[0], b[1]),
+                      (a[0], a[1], b[0], a[1]), (a[0], b[1], b[0], b[1])}
+        cel = [self.proj.ida(c[0], c[1]) + self.proj.ida(c[2], c[3]) for c in self.fol_o]
+        tem = lambda x, y: any(o[0] < x < o[2] and o[1] < y < o[3] for o in cel)
+        for x0, y0, x1, y1 in cel:
+            mx, my = (x0 + x1) // 2, (y0 + y1) // 2
+            for lado, x, y in (((x0, y0, x0, y1), x0 - M, my), ((x1, y0, x1, y1), x1 + M, my),
+                               ((x0, y0, x1, y0), mx, y0 - M), ((x0, y1, x1, y1), mx, y1 + M)):
+                if not tem(x, y):
+                    lados.add(lado)
+        return sorted(lados)
+
+    def toca_moldura(self, f, folga=0):
+        """Linha ou área que chega à moldura de uma folha: continua na carta vizinha e não pode sumir."""
+        if f.tipo == "P" or not self.r["gerais"]["manter_na_moldura"]:
+            return False
+        x0, y0, x1, y1 = bbox(f)
+        t = self.tol_moldura + folga
+        return any(x0 - t <= c and x1 + t >= a and y0 - t <= d and y1 + t >= b for a, b, c, d in self.limites)
 
     def na_moldura(self, v):
         x0, y0, x1, y1 = self.bmm
@@ -200,8 +227,11 @@ class Motor:
         # rios estreitos passam a ser só linha
         eixos = [f for f in self.fs if f.tipo == "L" and r.casa(f.camada, r["drenagem"]["camadas"])]
         larg = r.m(r.tab["massa_dagua"]["larg_min_mm"])
+        # faixa que corre ao longo da moldura só parece estreita porque a folha a cortou
+        lados = QgsGeometry.unaryUnion([geom_de("L", [(a, b), (x, y)]) for a, b, x, y in self.limites])
+        cortada = lambda g: r["gerais"]["manter_na_moldura"] and g.buffer(.01, 2).intersection(lados).length() > larg
         fs, colap, sem_eixo = cob.colapsa_estreitos(
-            fs, agua, larg, r.m(c["faixa_estreita_comp_min_mm"]), eixos)
+            fs, agua, larg, r.m(c["faixa_estreita_comp_min_mm"]), eixos, cortada)
         for g in sem_eixo:
             p = g.pointOnSurface().asPoint()
             self.nota("água estreita sem eixo", f"trecho de massa d'água com menos de {larg:.0f} m sem linha "
@@ -209,7 +239,9 @@ class Motor:
         cob.costura(fs, self.na_moldura)
         # áreas edificadas próximas
         d = r.m(c["urbana_fechamento_mm"]) / 2
-        fs, ganho = cob.fecha_vazios(fs, urb, agua, d, self.chave)
+        pequena = lambda f: f.camada is not None and area_poligono(f.c) < \
+            (r.minimo(f.camada).get("area_min_mm2") or 0) * r.mm2 and self.toca_moldura(f)
+        fs, ganho = cob.fecha_vazios(fs, urb, lambda f: agua(f) or pequena(f), d, self.chave)
         soltas = cob.costura(fs, self.na_moldura)
         fu = cob.Fusao(fs)
         fu.iguais(lambda f: None if f.camada is None else self.chave(f))
@@ -243,10 +275,13 @@ class Motor:
                     vz = [j for j in fu.viz[i] if agua(fu.f[j])]
                     if not vz:
                         f.marca = "estreita"
-        lim = lambda f: cob.INF if f.marca == "estreita" else minimo(f)
+        borda = set()      # polígonos que chegam à moldura ficam com qualquer tamanho
+        lim = lambda f: 0 if id(f) in borda else cob.INF if f.marca == "estreita" else minimo(f)
         # a fusão pode deixar um pedaço ligado só por um vértice, que vira polígono próprio:
         # por isso repete até não sobrar nada abaixo do mínimo
         for _ in range(5):
+            borda = {id(fu.f[i]) for i, ms in enumerate(fu.membros) if fu.pai[i] == i and fu.f[i].camada
+                     and any(fu.f[k].camada and fu.f[k].marca != "resto" and self.toca_moldura(fu.f[k]) for k in ms)}
             fora = fu.elimina(lim, afinidade)
             for i, j, a in fora:
                 if fu.f[i].camada:
@@ -318,6 +353,8 @@ class Motor:
         oi, og = self._indice(obras)
 
         def protegido(f):
+            if self.toca_moldura(f):
+                return True
             if not obras:
                 return False
             g = geom(f)
@@ -424,9 +461,9 @@ class Motor:
                 pc[k] = self._peso(f)
             return pc[k][0]
         protege = lambda f: (peso(f), pc[self.chave(f)][1])[1]
-        fs, nrot = rede.colapsa_rotatorias(fs, c["rotatoria_area_mm2"] * r.mm2)
+        fs, nrot = rede.colapsa_rotatorias(fs, c["rotatoria_area_mm2"] * r.mm2, self.toca_moldura)
         fs, fora, trav = rede.rarefaz_malha(fs, c["quadra_area_min_mm2"] * r.mm2,
-                                            r.m(c["quadra_largura_min_mm"]), peso, protege)
+                                            r.m(c["quadra_largura_min_mm"]), peso, protege, self.toca_moldura)
         self.sai(fora, "via de quadra menor que o mínimo representável")
         fora_t = list(fora)
         # destinos nomeados seguram o acesso
@@ -436,7 +473,7 @@ class Motor:
             if f.tipo in "PA" and r.casa(f.camada, c["destino_camadas"]) and valor(f, "nome") is not None:
                 for v in ([f.c] if f.tipo == "P" else f.c[0][::3]):
                     g.poe(v, 1)
-        destino = lambda no, f: next(g.perto(no, raio * M), None) is not None
+        destino = lambda no, f: (f is not None and self.toca_moldura(f)) or next(g.perto(no, raio * M), None) is not None
         ponta = lambda f: r.m(r.por_camada(c["ponta_min_mm"], f.camada))
         fs, fora = rede.poda_pontas(fs, ponta, self.na_moldura, destino)
         self.sai(fora, "ponta solta abaixo do comprimento mínimo")
@@ -445,7 +482,7 @@ class Motor:
         some = set()
         for ids in rede.componentes(fs):
             if sum(comprimento(fs[i].c) for i in ids) < r.m(c["componente_min_mm"]) and not any(
-                    self.na_moldura(v) or destino(v, None) for i in ids for v in (fs[i].c[0], fs[i].c[-1])):
+                    self.toca_moldura(fs[i]) or destino(v, None) for i in ids for v in (fs[i].c[0], fs[i].c[-1])):
                 some.update(ids)
         fora = [fs[i] for i in some]
         self.sai(fora, "rede isolada pequena")
@@ -491,7 +528,7 @@ class Motor:
                 return any(gs[i].distance(g) <= tol for i in idx.intersects(g.boundingBox().buffered(tol)))
             cai = set()
             for f in self.fs:
-                if not r.casa(f.camada, regra["camadas"]):
+                if not r.casa(f.camada, regra["camadas"]) or self.toca_moldura(f):
                     continue
                 g = geom(f)
                 ref = g
@@ -537,7 +574,7 @@ class Motor:
                     f.atr[k] = c["valores_tipo"][novo][0 if txt else 1]
         fs = rede.emenda(fs, self.chave)
         lim = r.m(c["fechada_perimetro_min_mm"])
-        pequena = lambda f: f.c[0] == f.c[-1] and comprimento(f.c) < lim
+        pequena = lambda f: f.c[0] == f.c[-1] and comprimento(f.c) < lim and not self.toca_moldura(f)
         self.sai([f for f in fs if pequena(f)], "curva fechada abaixo do perímetro mínimo")
         self.fs += [f for f in fs if not pequena(f)]
 
@@ -561,7 +598,7 @@ class Motor:
             if f.tipo != "A" or r.casa(f.camada, cobs) or not m.get("area_min_mm2"):
                 fica.append(f)
                 continue
-            if area_poligono(f.c) >= m["area_min_mm2"] * r.mm2 or any(self.na_moldura(v) for v in f.c[0]):
+            if area_poligono(f.c) >= m["area_min_mm2"] * r.mm2 or self.toca_moldura(f):
                 fica.append(f)
                 continue
             if m.get("ponto"):
@@ -647,7 +684,7 @@ class Motor:
         for f in self.fs:
             lim = r.minimo(f.camada).get("comp_min_mm") or 0
             if f.tipo != "L" or r.casa(f.camada, redes) or comprimento(f.c) >= lim * r.mm \
-                    or any(self.na_moldura(v) for v in (f.c[0], f.c[-1])):
+                    or self.toca_moldura(f):
                 fica.append(f)
             elif ligada(f):
                 fica.append(f)

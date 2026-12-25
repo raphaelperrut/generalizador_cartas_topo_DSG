@@ -82,13 +82,15 @@ def _abaixo_minimo(fs, folha, m):
     r = m.r
     borda = _borda(m, folha)[0]
     cnt, na_borda = Counter(), Counter()
+    # a simplificação pode ter afastado um pouco da moldura quem chegava nela
+    folga = int(r.m(r["gerais"]["deslocamento_max_mm"]) * 1000)
     for f in fs:
         if f.tipo != "A":
             continue
         lim = (r.minimo(f.camada).get("area_min_mm2") or 0) * r.mm2
         # folga de 5% para a variação de área que a simplificação causa
         if area_poligono(f.c) < lim * .95:
-            (na_borda if any(borda(v) for v in f.c[0]) else cnt)[f.camada] += 1
+            (na_borda if m.toca_moldura(f, folga) or any(borda(v) for v in f.c[0]) else cnt)[f.camada] += 1
     return dict(cnt), dict(na_borda)
 
 
