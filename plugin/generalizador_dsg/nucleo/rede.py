@@ -378,15 +378,17 @@ def rarefaz_malha(linhas, area_min, larg_min, peso, protege, intocavel=lambda f:
 def poda_pontas(linhas, minimo, na_moldura, destino):
     """Elimina pontas soltas menores que minimo(f) metros que não levam a um destino.
 
-    A ponta é medida inteira, do fim solto até o primeiro cruzamento de verdade.
+    A ponta é medida inteira, do fim solto até o primeiro cruzamento de verdade. Em cada
+    cruzamento sai primeiro a mais curta; se com isso ele deixa de ser cruzamento, a que sobra
+    é medida de novo com a continuação, e uma rua longa ramificada não é comida aos poucos.
     """
     linhas = list(linhas)
     fora = []
-    for _ in range(50):
+    while True:
         nos = incidencia(linhas)
-        some = set()
+        some, cand = set(), []
         for no, inc in nos.items():
-            if len(inc) != 1 or na_moldura(no) or inc[0][0] in some:
+            if len(inc) != 1 or na_moldura(no):
                 continue
             i, p = inc[0]
             lim = minimo(linhas[i])
@@ -409,7 +411,13 @@ def poda_pontas(linhas, minimo, na_moldura, destino):
                         trecho = []
                     break
                 i, p = prox[0]
-            some.update(trecho)
+            if trecho:
+                cand.append((soma, trecho, v))
+        mexido = set()
+        for _, trecho, v in sorted(cand):
+            if v not in mexido:
+                mexido.add(v)
+                some.update(trecho)
         if not some:
             break
         fora += [linhas[i] for i in some]

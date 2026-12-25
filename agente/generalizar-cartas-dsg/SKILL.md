@@ -58,7 +58,7 @@ as contagens das duas rodadas.
 | Edificações demais ou de menos | `edificacoes.distancia_generica_mm` (padrão 1,6 mm) | maior tira mais; 2,4 iguala a densidade da carta de origem em Palmas |
 | Quadras demais ou de menos | `viario.quadra_area_min_mm2`, `viario.quadra_largura_min_mm` | maior tira mais ruas |
 | Rotatórias pequenas | `viario.rotatoria_area_mm2` | maior converte mais em cruzamento |
-| Ruas sem saída | `viario.ponta_min_mm` | maior tira mais |
+| Ruas sem saída | `viario.ponta_min_mm` (padrão 10 mm, ET-ADGV; ruas em 1:100.000: 4 mm) | maior tira mais |
 | Curvas de nível | `curvas.equidistancia` | padrão 20 m em 1:50.000 e 40 m em 1:100.000; aceita valor em metros, ou "norma" para seguir a ET-RDG pela variação do relevo |
 | Pontos cotados | `pontos_cotados.distancia_min_mm` | maior tira mais |
 | Linhas muito ou pouco simplificadas | `gerais.simplificacao_mm` | maior simplifica mais |
