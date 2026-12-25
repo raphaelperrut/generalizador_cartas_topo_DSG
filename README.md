@@ -2,7 +2,7 @@
 
 Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0 e, em teste, 1:100.000 a partir das 1:50.000. Funciona como plugin do QGIS ou operado por um agente de IA. Trabalha só com vetores e nunca altera os dados de entrada.
 
-> **Protótipo, versão 0.5.2.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
+> **Protótipo, versão 0.5.4.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
 
 | Passagem | Situação |
 |---|---|
@@ -76,7 +76,9 @@ Os parâmetros ficam em [`regras_padrao.json`](plugin/generalizador_dsg/regras/r
 
 Os mínimos de área e comprimento vêm da Tabela 1 da ET-ADGV 3.0. Os campos marcados como "calibrar" não vêm de norma. A equidistância padrão das curvas é de 20 m em 1:50.000 e 40 m em 1:100.000.
 
-Edificações genéricas ficam a pelo menos 1,6 mm entre si na carta (80 m em 1:50.000). Se ainda houver casas demais ou de menos, mude `edificacoes.distancia_generica_mm`: quanto maior o valor, menos edificações ficam.
+Edificações genéricas ficam a pelo menos 80 m entre si em 1:50.000 (1,6 mm na carta) e 300 m em 1:100.000 (3 mm). Se ainda houver casas demais ou de menos, mude `edificacoes.distancia_generica_mm`: quanto maior o valor, menos edificações ficam.
+
+Em 1:100.000, escolas, unidades de saúde e igrejas ficam só onde não há outra referência com nome a até 1 km. Hospitais, maternidades, prontos atendimentos e universidades não são retirados por essa regra. O parâmetro é `edificacoes.so_onde_falta_referencia`.
 
 Ruas sem saída saem quando têm menos de 10 mm na carta, mínimo da ET-ADGV 3.0: 500 m em 1:50.000 e 1 km em 1:100.000. Fica a via mais próxima de cada local com nome, para não perder o acesso. O parâmetro é `viario.ponta_min_mm`.
 
