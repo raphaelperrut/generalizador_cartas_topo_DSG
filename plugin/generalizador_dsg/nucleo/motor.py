@@ -15,7 +15,7 @@ from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.5.1"
+VERSAO = "0.5.2"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -492,14 +492,18 @@ class Motor:
                                             r.m(c["quadra_largura_min_mm"]), peso, protege, self.toca_moldura)
         self.sai(fora, "via de quadra menor que o mínimo representável")
         fora_t = list(fora)
-        # destinos nomeados seguram o acesso
+        # cada destino nomeado segura um acesso só: a via mais próxima dele
         raio = r.m(c["destino_raio_mm"])
-        g = Grade(raio * M)
+        idx, gs = self._indice(fs)
+        acesso = set()
         for f in self.fs:
             if f.tipo in "PA" and r.casa(f.camada, c["destino_camadas"]) and valor(f, "nome") is not None:
-                for v in ([f.c] if f.tipo == "P" else f.c[0][::3]):
-                    g.poe(v, 1)
-        destino = lambda no, f: (f is not None and self.toca_moldura(f)) or next(g.perto(no, raio * M), None) is not None
+                g = geom(f)
+                perto = [(round(gs[i].distance(g), 1), -peso(fs[i]), -comprimento(fs[i].c), i)
+                         for i in idx.intersects(g.boundingBox().buffered(raio))]
+                if perto and min(perto)[0] <= raio:
+                    acesso.add(id(fs[min(perto)[3]]))
+        destino = lambda f: id(f) in acesso or self.toca_moldura(f)
         ponta = lambda f: r.m(r.por_camada(c["ponta_min_mm"], f.camada))
         fs, fora = rede.poda_pontas(fs, ponta, self.na_moldura, destino)
         self.sai(fora, "ponta solta abaixo do comprimento mínimo")
@@ -508,7 +512,7 @@ class Motor:
         some = set()
         for ids in rede.componentes(fs):
             if sum(comprimento(fs[i].c) for i in ids) < r.m(c["componente_min_mm"]) and not any(
-                    self.toca_moldura(fs[i]) or destino(v, None) for i in ids for v in (fs[i].c[0], fs[i].c[-1])):
+                    destino(fs[i]) for i in ids):
                 some.update(ids)
         fora = [fs[i] for i in some]
         self.sai(fora, "rede isolada pequena")

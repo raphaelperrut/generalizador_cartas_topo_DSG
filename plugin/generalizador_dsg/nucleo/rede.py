@@ -376,7 +376,7 @@ def rarefaz_malha(linhas, area_min, larg_min, peso, protege, intocavel=lambda f:
 
 
 def poda_pontas(linhas, minimo, na_moldura, destino):
-    """Elimina pontas soltas menores que minimo(f) metros que não levam a um destino.
+    """Elimina pontas soltas menores que minimo(f) metros, salvo as que têm via marcada como destino(f).
 
     A ponta é medida inteira, do fim solto até o primeiro cruzamento de verdade. Em cada
     cruzamento sai primeiro a mais curta; se com isso ele deixa de ser cruzamento, a que sobra
@@ -398,7 +398,7 @@ def poda_pontas(linhas, minimo, na_moldura, destino):
                 soma += comprimento(f.c)
                 lim = min(lim, minimo(f))
                 trecho.append(i)
-                if soma >= lim or destino(v, f):
+                if soma >= lim or destino(f):
                     trecho = []
                     break
                 v = f.c[-1] if p == 0 else f.c[0]
@@ -407,8 +407,6 @@ def poda_pontas(linhas, minimo, na_moldura, destino):
                     trecho = []
                     break
                 if len(prox) != 1 or prox[0][0] in trecho:
-                    if not prox and destino(v, f):
-                        trecho = []
                     break
                 i, p = prox[0]
             if trecho:
