@@ -1,0 +1,1886 @@
+{
+ "fonte": "ET-ADGV 3.0 (EB80-N-72.005, 2018), Tabela 1. area_min_mm2 e comp_min_mm: null = primitiva não prevista; 0 = prevista sem mínimo definido (ND). escalas em milhares do denominador.",
+ "classes": {
+  "aerogerador": {
+   "codigo": "1.1.1",
+   "escalas": [
+    1,
+    50
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "antena_comunic": {
+   "codigo": "1.1.2",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "casa_de_forca": {
+   "codigo": "1.1.3",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "central_geradora_eolica": {
+   "codigo": "1.1.4",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "est_gerad_energia_eletrica": {
+   "codigo": "1.1.7",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "grupo_transformadores": {
+   "codigo": "1.1.8",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "hidreletrica": {
+   "codigo": "1.1.9",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 1.0,
+   "ponto": true
+  },
+  "termeletrica": {
+   "codigo": "1.1.11",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "torre_comunic": {
+   "codigo": "1.1.12",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "torre_energia": {
+   "codigo": "1.1.13",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "trecho_comunic": {
+   "codigo": "1.1.14",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 50.0,
+   "ponto": false
+  },
+  "trecho_energia": {
+   "codigo": "1.1.15",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 50.0,
+   "ponto": false
+  },
+  "zona_linhas_energia_comunicacao": {
+   "codigo": "1.1.16",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "equip_agropec": {
+   "codigo": "1.2.1",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 1.0,
+   "ponto": true
+  },
+  "ext_mineral": {
+   "codigo": "1.2.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "plataforma": {
+   "codigo": "1.2.3",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "area_umida": {
+   "codigo": "1.3.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "banco_areia": {
+   "codigo": "1.3.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "barragem": {
+   "codigo": "1.3.3",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "canal": {
+   "codigo": "1.3.4",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": 0.8,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "comporta": {
+   "codigo": "1.3.6",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "corredeira": {
+   "codigo": "1.3.7",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": 0.8,
+   "comp_min_mm": 2.0,
+   "ponto": true
+  },
+  "dique": {
+   "codigo": "1.3.8",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  },
+  "fonte_dagua": {
+   "codigo": "1.3.9",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "foz_maritima": {
+   "codigo": "1.3.10",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "ilha": {
+   "codigo": "1.3.11",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "massa_dagua": {
+   "codigo": "1.3.12",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": 0.8,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "quebramar_molhe": {
+   "codigo": "1.3.13",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": 0.8,
+   "comp_min_mm": 5.0,
+   "ponto": false
+  },
+  "queda_dagua": {
+   "codigo": "1.3.14",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "recife": {
+   "codigo": "1.3.15",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "rocha_em_agua": {
+   "codigo": "1.3.16",
+   "escalas": [
+    1,
+    50
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "sumidouro_vertedouro": {
+   "codigo": "1.3.17",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "terreno_sujeito_inundacao": {
+   "codigo": "1.3.18",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "trecho_drenagem": {
+   "codigo": "1.3.19",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "vala": {
+   "codigo": "1.3.20",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": 0.8,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "area_densamente_edificada": {
+   "codigo": "1.4.5",
+   "escalas": [
+    10,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_pub_militar": {
+   "codigo": "1.4.8",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_urbana_isolada": {
+   "codigo": "1.4.9",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "distrito": {
+   "codigo": "1.4.12",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "municipio": {
+   "codigo": "1.4.14",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "nome_local": {
+   "codigo": "1.4.15",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "pais": {
+   "codigo": "1.4.16",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "posic_geo_localidade": {
+   "codigo": "1.4.17",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "terra_indigena": {
+   "codigo": "1.4.18",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "unidade_conservacao": {
+   "codigo": "1.4.20",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "unidade_federacao": {
+   "codigo": "1.4.21",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "unidade_protecao_integral": {
+   "codigo": "1.4.22",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "unidade_uso_sustentavel": {
+   "codigo": "1.4.24",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "marco_de_limite": {
+   "codigo": "1.5.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "pto_est_med_fenomenos": {
+   "codigo": "1.5.3",
+   "escalas": [
+    1,
+    50
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "pto_geod_topo_controle": {
+   "codigo": "1.5.4",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "pto_ref_geod_topo": {
+   "codigo": "1.5.5",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "alteracao_fisiografica_antropica": {
+   "codigo": "1.6.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.0,
+   "ponto": true
+  },
+  "aterro": {
+   "codigo": "1.6.3",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.0,
+   "ponto": true
+  },
+  "corte": {
+   "codigo": "1.6.4",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.0,
+   "ponto": true
+  },
+  "curva_batimetrica": {
+   "codigo": "1.6.5",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.0,
+   "ponto": false
+  },
+  "curva_nivel": {
+   "codigo": "1.6.6",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.0,
+   "ponto": false
+  },
+  "dolina": {
+   "codigo": "1.6.7",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "duna": {
+   "codigo": "1.6.8",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "elemento_fisiografico_natural": {
+   "codigo": "1.6.10",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 0.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.0,
+   "ponto": true
+  },
+  "gruta_caverna": {
+   "codigo": "1.6.11",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.0,
+   "ponto": true
+  },
+  "pico": {
+   "codigo": "1.6.13",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "ponto_cotado_altimetrico": {
+   "codigo": "1.6.14",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "ponto_cotado_batimetrico": {
+   "codigo": "1.6.15",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "rocha": {
+   "codigo": "1.6.17",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "terreno_exposto": {
+   "codigo": "1.6.18",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "barragem_calcadao": {
+   "codigo": "1.7.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "dep_abast_agua": {
+   "codigo": "1.7.4",
+   "escalas": [
+    1,
+    50
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "caminho_aereo": {
+   "codigo": "1.8.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "caminho_carrocavel": {
+   "codigo": "1.8.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "entrocamento_pto": {
+   "codigo": "1.8.4",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "funicular": {
+   "codigo": "1.8.7",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "passagem_elevada_viaduto": {
+   "codigo": "1.8.9",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "passagem_nivel": {
+   "codigo": "1.8.10",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "patio": {
+   "codigo": "1.8.11",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "ponte": {
+   "codigo": "1.8.12",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "travessia": {
+   "codigo": "1.8.13",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "travessia_pedestre": {
+   "codigo": "1.8.14",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "trilha_picada": {
+   "codigo": "1.8.15",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "tunel": {
+   "codigo": "1.8.16",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "pista_ponto_pouso": {
+   "codigo": "1.9.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "galeria_bueiro": {
+   "codigo": "1.10.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  },
+  "trecho_duto": {
+   "codigo": "1.10.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "cremalheira": {
+   "codigo": "1.11.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  },
+  "girador_ferroviario": {
+   "codigo": "1.11.4",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "trecho_ferroviario": {
+   "codigo": "1.11.5",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "atracadouro_terminal": {
+   "codigo": "1.12.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.5,
+   "ponto": true
+  },
+  "eclusa": {
+   "codigo": "1.12.3",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.8,
+   "ponto": true
+  },
+  "fundeadouro": {
+   "codigo": "1.12.4",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "obstaculo_navegacao": {
+   "codigo": "1.12.5",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.0,
+   "ponto": true
+  },
+  "sinalizacao": {
+   "codigo": "1.12.6",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "trecho_hidroviario": {
+   "codigo": "1.12.7",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 0.0,
+   "ponto": false
+  },
+  "trecho_rodoviario": {
+   "codigo": "1.13.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "brejo_pantano": {
+   "codigo": "1.14.1",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "caatinga": {
+   "codigo": "1.14.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "campinarana": {
+   "codigo": "1.14.3",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "campo": {
+   "codigo": "1.14.4",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "cerrado": {
+   "codigo": "1.14.5",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "floresta": {
+   "codigo": "1.14.6",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "mangue": {
+   "codigo": "1.14.7",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "reflorestamento": {
+   "codigo": "1.14.8",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "veg_area_contato": {
+   "codigo": "1.14.10",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "veg_cultivada": {
+   "codigo": "1.14.11",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "veg_restinga": {
+   "codigo": "1.14.13",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "arvore_isolada": {
+   "codigo": "2.1.3",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "jardim": {
+   "codigo": "2.1.4",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_agropec_ext_vegetal_pesca": {
+   "codigo": "2.2.1",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 100.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_construida": {
+   "codigo": "2.2.2",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_de_propriedade_particular": {
+   "codigo": "2.2.3",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_duto": {
+   "codigo": "2.2.4",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 100.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_habitacional": {
+   "codigo": "2.2.5",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 100.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "area_uso_especifico": {
+   "codigo": "2.2.6",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 100.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "canteiro_central": {
+   "codigo": "2.2.8",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": false
+  },
+  "cemiterio": {
+   "codigo": "2.2.9",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 4.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "delimitacao_fisica": {
+   "codigo": "2.2.13",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.0,
+   "ponto": false
+  },
+  "deposito_geral": {
+   "codigo": "2.2.14",
+   "escalas": [
+    1,
+    50
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "entroncamento_area": {
+   "codigo": "2.2.15",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "espelho_dagua": {
+   "codigo": "2.2.16",
+   "escalas": [
+    1,
+    5
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "estacionamento": {
+   "codigo": "2.2.17",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "largo": {
+   "codigo": "2.2.18",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "passeio": {
+   "codigo": "2.2.20",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.5,
+   "ponto": false
+  },
+  "poste": {
+   "codigo": "2.2.22",
+   "escalas": [
+    1,
+    5
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "praca": {
+   "codigo": "2.2.23",
+   "escalas": [
+    1,
+    250
+   ],
+   "area_min_mm2": 25.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "quadra": {
+   "codigo": "2.2.24",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 100.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "retorno": {
+   "codigo": "2.2.25",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  },
+  "trecho_arruamento": {
+   "codigo": "2.2.27",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "arquibancada": {
+   "codigo": "2.3.1",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "campo_quadra": {
+   "codigo": "2.3.2",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "piscina": {
+   "codigo": "2.3.6",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": false
+  },
+  "pista_competicao": {
+   "codigo": "2.3.7",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 2.5,
+   "ponto": true
+  },
+  "ruina": {
+   "codigo": "2.3.8",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "sitio_arqueologico": {
+   "codigo": "2.3.9",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "banheiro_publico": {
+   "codigo": "2.4.1",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edificacao": {
+   "codigo": "2.4.3",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_abast_agua": {
+   "codigo": "2.4.4",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_agropec_ext_vegetal_pesca": {
+   "codigo": "2.4.5",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_comerc_serv": {
+   "codigo": "2.4.6",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_comunic": {
+   "codigo": "2.4.7",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_constr_aeroportuaria": {
+   "codigo": "2.4.8",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_constr_est_med_fen": {
+   "codigo": "2.4.9",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_constr_lazer": {
+   "codigo": "2.4.10",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_constr_portuaria": {
+   "codigo": "2.4.11",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_constr_turistica": {
+   "codigo": "2.4.12",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_desenv_social": {
+   "codigo": "2.4.13",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_energia": {
+   "codigo": "2.4.14",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_ensino": {
+   "codigo": "2.4.15",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_ext_mineral": {
+   "codigo": "2.4.16",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_habitacional": {
+   "codigo": "2.4.17",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_industrial": {
+   "codigo": "2.4.18",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_metro_ferroviaria": {
+   "codigo": "2.4.19",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_policia": {
+   "codigo": "2.4.20",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_pub_civil": {
+   "codigo": "2.4.21",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_pub_militar": {
+   "codigo": "2.4.22",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_religiosa": {
+   "codigo": "2.4.23",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_residencial": {
+   "codigo": "2.4.24",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_rodoviaria": {
+   "codigo": "2.4.25",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_saneamento": {
+   "codigo": "2.4.26",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "edif_saude": {
+   "codigo": "2.4.27",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "hab_indigena": {
+   "codigo": "2.4.29",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "posto_combustivel": {
+   "codigo": "2.4.30",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "posto_fiscal": {
+   "codigo": "2.4.31",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "posto_guarda_municipal": {
+   "codigo": "2.4.32",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "posto_policia_militar": {
+   "codigo": "2.4.33",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "posto_policia_rod_federal": {
+   "codigo": "2.4.34",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "representacao_diplomatica": {
+   "codigo": "2.4.35",
+   "escalas": [
+    1,
+    100
+   ],
+   "area_min_mm2": 1.0,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "acesso": {
+   "codigo": "2.5.1",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  },
+  "ciclovia": {
+   "codigo": "2.5.2",
+   "escalas": [
+    1,
+    50
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": 10.0,
+   "ponto": false
+  },
+  "elevador": {
+   "codigo": "2.5.3",
+   "escalas": [
+    1,
+    10
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  },
+  "escadaria": {
+   "codigo": "2.5.4",
+   "escalas": [
+    1,
+    50
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  },
+  "poste_sinalizacao": {
+   "codigo": "2.5.5",
+   "escalas": [
+    1,
+    5
+   ],
+   "area_min_mm2": null,
+   "larg_min_mm": null,
+   "comp_min_mm": null,
+   "ponto": true
+  },
+  "rampa": {
+   "codigo": "2.5.6",
+   "escalas": [
+    1,
+    25
+   ],
+   "area_min_mm2": 12.5,
+   "larg_min_mm": null,
+   "comp_min_mm": 5.0,
+   "ponto": true
+  }
+ }
+}

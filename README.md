@@ -1,2 +1,107 @@
-# generalizador_cartas_topo_DSG
-generalizador automático de cartas topográficas EDGV 3.0
+# Generalizador de cartas topográficas (EDGV 3.0)
+
+Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0 e, em teste, 1:100.000 a partir das 1:50.000. Funciona como plugin do QGIS ou operado por um agente de IA. Trabalha só com vetores e nunca altera os dados de entrada.
+
+> **Protótipo, versão 0.2.1.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
+
+| Passagem | Situação |
+|---|---|
+| 1:25.000 para 1:50.000 | Testada com oito folhas |
+| 1:50.000 para 1:100.000 | Em teste; os valores da malha urbana precisam de calibração |
+| 1:100.000 para 1:250.000 | Desabilitada |
+
+## Requisitos
+
+- QGIS 3.28 ou mais novo, ou QGIS 4. Testado no 3.34.4 e no 4.4.1 em Linux; o plugin também já rodou em Windows.
+- Folhas vetoriais na EDGV 3.0: pastas com shapefiles, os `.zip` do BDGEx ou GeoPackages.
+
+O motor usa apenas o Python que vem com o QGIS. Não há mais nada a instalar.
+
+## Plugin do QGIS
+
+### Instalar
+
+1. Baixe este repositório (**Code > Download ZIP**) e descompacte.
+2. Na pasta descompactada, rode `python empacotar.py`. No Windows, use o OSGeo4W Shell, instalado com o QGIS. Isso cria `dist/generalizador_dsg.zip`.
+3. No QGIS, abra **Complementos > Gerenciar e instalar complementos > Instalar a partir do ZIP** e escolha esse arquivo.
+
+Sem gerar o zip: copie a pasta `plugin/generalizador_dsg` para a pasta `python/plugins` do seu perfil do QGIS (**Configurações > Perfis de usuário > Abrir pasta do perfil ativo**), reinicie o QGIS e ative o plugin.
+
+### Usar
+
+1. Abra **Vetor > Generalizador DSG > Generalizar cartas**, ou procure "Generalizar" na Caixa de Ferramentas.
+2. Informe a pasta com as folhas e uma pasta de saída nova, fora da pasta de entrada.
+3. Leia o `relatorio.md` na saída e confira os pontos de `pendencias.gpkg`.
+
+Cada folha 1:50.000 precisa das quatro folhas 1:25.000 que a compõem (NO, NE, SO, SE). Cada 1:100.000 precisa das quatro 1:50.000.
+
+## Agente de IA
+
+O agente roda o motor, lê o relatório, ajusta as regras quando você pede e explica o resultado. Ele não desenha nem apaga feições: toda a geometria vem do motor.
+
+Rode `python empacotar.py` para gerar `dist/agente_generalizar-cartas-dsg.zip`, que reúne as instruções e o motor. Depois:
+
+- **Claude:** envie o zip em Configurações, na parte de habilidades (skills).
+- **Codex ou outro agente:** descompacte o zip e peça para seguir o `SKILL.md`.
+
+O agente precisa trabalhar no computador que tem o QGIS e as folhas. Exemplo de pedido:
+
+> Generalize as folhas de D:\folhas25k para 1:50.000 e me diga o que preciso revisar.
+
+## Linha de comando
+
+No Windows, com o zip do agente descompactado, o `rodar.bat` encontra o QGIS sozinho (ainda não testado em Windows):
+
+```bat
+rodar.bat --entrada "D:\folhas25k" --saida "D:\saida_v1"
+```
+
+No Linux, a partir deste repositório:
+
+```sh
+python3 plugin/generalizador_dsg/linha_de_comando.py --entrada folhas25k --saida saida_v1
+```
+
+| Opção | Função | Padrão |
+|---|---|---|
+| `--entrada` | Uma ou mais pastas, `.zip`, `.shp` ou `.gpkg` | obrigatória |
+| `--saida` | Pasta de saída | obrigatória |
+| `--origem` | Escala de origem: `25000` ou `50000` | `25000` |
+| `--escala` | Escala de destino: `50000` ou `100000` | `50000` |
+| `--regras` | JSON com os ajustes das regras | sem ajustes |
+| `--formato` | `GPKG` ou `SHP` | `GPKG` |
+
+Para 1:100.000, use `--origem 50000 --escala 100000`.
+
+## Regras
+
+Os parâmetros ficam em [`regras_padrao.json`](plugin/generalizador_dsg/regras/regras_padrao.json), em milímetros na carta de destino. Para ajustar, não edite esse arquivo: crie um JSON só com o que muda, como em [`exemplo_ajustes.json`](agente/generalizar-cartas-dsg/exemplo_ajustes.json), e informe-o no plugin ou em `--regras`.
+
+Os mínimos de área e comprimento vêm da Tabela 1 da ET-ADGV 3.0. Os campos marcados como "calibrar" não vêm de norma. A equidistância padrão das curvas é de 20 m em 1:50.000 e 40 m em 1:100.000.
+
+O método de cada etapa e suas falhas conhecidas estão em [`docs/algoritmos.md`](docs/algoritmos.md).
+
+## Limites
+
+- Não desloca símbolos que se sobrepõem; isso fica para a edição da carta.
+- Avenida de pista dupla com retornos pode ficar com uma pequena quebra no traçado.
+- Não há critério de largura para faixas de vegetação.
+- A entrada na EDGV Topo 1.4 está prevista, mas não foi testada.
+
+## Organização
+
+```
+plugin/generalizador_dsg/        plugin do QGIS
+  nucleo/                        motor de generalização
+  regras/                        parâmetros padrão
+  dados/                         mapa índice e mínimos da ET-ADGV 3.0
+agente/generalizar-cartas-dsg/   instruções do agente e rodar.bat
+docs/                            método de cada etapa
+empacotar.py                     gera os zips em dist/
+```
+
+Dados cartográficos e resultados não entram no repositório; o `.gitignore` já exclui os formatos mais comuns.
+
+## Licença e créditos
+
+[GNU GPL versão 3](LICENSE) ou posterior. A tabela `dados/MI100.csv` vem do plugin [DSGTools](https://github.com/dsgoficial/DsgTools), da Diretoria de Serviço Geográfico. Os mínimos em `dados/et_adgv_30_tabela1.json` foram transcritos da ET-ADGV 3.0 (EB80-N-72.005, 2018).

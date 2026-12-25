@@ -1,0 +1,127 @@
+{
+ "titulo": "Regras de generalização - padrão DSG",
+ "versao": "0.2.1",
+ "nota": "Medidas em milímetros (ou mm²) NA CARTA de destino: a mesma regra serve para 1:50.000, 1:100.000 e 1:250.000. Os mínimos por classe vêm da Tabela 1 da ET-ADGV 3.0 (dados/et_adgv_30_tabela1.json); o que estiver em 'minimos' aqui prevalece. Campos marcados com fonte 'calibrar' não vêm de norma e devem ser ajustados com cartas reais.",
+ "gerais": {
+  "simplificacao_mm": 0.2,
+  "simplificacao_fonte": "calibrar (0,2 mm = menor separação da ET-RDG 2025, item 2.1)",
+  "deslocamento_max_mm": 0.28,
+  "deslocamento_fonte": "PEC-PCD planimétrico classe A: 0,28 mm na carta (14 m em 1:50.000, 28 m em 1:100.000)",
+  "ajuste_entre_folhas_m": 5,
+  "campos_ignorados_na_fusao": ["id", "fid", "label_x", "label_y", "observacao", "texto_edicao"],
+  "campos_limpos": ["label_x", "label_y"]
+ },
+ "minimos": {
+  "massa_dagua": {"area_min_mm2": 0.64, "larg_min_mm": 0.8, "fonte": "ET-ADGV: d >= 0,8 mm; área derivada de 0,8 x 0,8"},
+  "subest_transm_distrib_energia_eletrica": {"escalas": [1, 250], "area_min_mm2": 0, "ponto": false, "fonte": "classe ausente da Tabela 1: mantida"},
+  "trecho_energia": {"comp_min_mm": 50, "fonte": "ET-ADGV"},
+  "nome_local": {"escalas": [1, 250], "fonte": "ET-ADGV"}
+ },
+ "cobertura": {
+  "comentario": "Classes que cobrem todo o terreno sem vãos. Abaixo do mínimo, o polígono é absorvido pelo vizinho.",
+  "agua": ["hid_massa_dagua_a", "cobter_massa_dagua_a"],
+  "urbana": ["lml_area_densamente_edificada_a", "cobter_area_edificada_a"],
+  "demais": ["veg_*_a", "rel_terreno_exposto_a", "cobter_vegetacao_a"],
+  "faixa_estreita_comp_min_mm": 5,
+  "urbana_fechamento_mm": 0.8,
+  "urbana_fechamento_fonte": "calibrar: manchas urbanas de mesmo nome a menos disso são unidas",
+  "afinidade": {
+   "comentario": "Peso da fronteira comum ao escolher quem absorve. Mesma classe vale 4; água só recebe terra se não houver outro vizinho.",
+   "mesma_classe": 4.0, "mesmo_grupo": 2.0, "outro_grupo": 1.0, "recebe_urbana": 0.5, "recebe_agua": 0.001,
+   "grupos": [["veg_floresta_a", "veg_cerrado_a", "veg_caatinga_a", "veg_campinarana_a", "veg_veg_restinga_a", "veg_mangue_a", "veg_reflorestamento_a", "veg_veg_area_contato_a"],
+              ["veg_campo_a", "veg_veg_cultivada_a", "rel_terreno_exposto_a"],
+              ["veg_brejo_pantano_a", "hid_area_umida_a"]]
+  }
+ },
+ "drenagem": {
+  "camadas": ["hid_trecho_drenagem_l", "elemnat_trecho_drenagem_l"],
+  "nome": "nome",
+  "obras_que_protegem": ["hid_barragem_l", "infra_barragem_l"],
+  "obras_comentario": "Vazio = não protege. Um curso com barragem no caminho não é podado."
+ },
+ "viario": {
+  "camadas": ["rod_trecho_rodoviario_l", "cbge_trecho_arruamento_l", "tra_caminho_carrocavel_l", "tra_trilha_picada_l", "infra_via_deslocamento_l"],
+  "pesos": [
+   {"camada": "rod_trecho_rodoviario_l", "se": {"jurisdicao": "Federal"}, "peso": 10, "protege": true},
+   {"camada": "rod_trecho_rodoviario_l", "se": {"sigla": "*"}, "peso": 9, "protege": true},
+   {"camada": "rod_trecho_rodoviario_l", "se": {"revest|revestimento": "Pavimentado"}, "peso": 8, "protege": true},
+   {"camada": "rod_trecho_rodoviario_l", "se": {}, "peso": 5},
+   {"camada": "cbge_trecho_arruamento_l", "se": {"nrpistas": ["2", "3", "4"]}, "peso": 6},
+   {"camada": "cbge_trecho_arruamento_l", "se": {"revest|revestimento": "Pavimentado"}, "peso": 4},
+   {"camada": "cbge_trecho_arruamento_l", "se": {}, "peso": 3},
+   {"camada": "tra_caminho_carrocavel_l", "se": {}, "peso": 2},
+   {"camada": "tra_trilha_picada_l", "se": {}, "peso": 1},
+   {"camada": "infra_via_deslocamento_l", "se": {"tipo": [4]}, "peso": 10, "protege": true},
+   {"camada": "infra_via_deslocamento_l", "se": {"tipo": [2], "sigla": "*"}, "peso": 9, "protege": true},
+   {"camada": "infra_via_deslocamento_l", "se": {"tipo": [2], "revestimento": [3]}, "peso": 8, "protege": true},
+   {"camada": "infra_via_deslocamento_l", "se": {"tipo": [2]}, "peso": 5},
+   {"camada": "infra_via_deslocamento_l", "se": {"tipo": [5]}, "peso": 4},
+   {"camada": "infra_via_deslocamento_l", "se": {"tipo": [3]}, "peso": 2},
+   {"camada": "infra_via_deslocamento_l", "se": {"tipo": [6]}, "peso": 1}
+  ],
+  "cruzamento_em_vertice_comum": false,
+  "cruzamento_comentario": "true trata como cruzamento o vértice comum a duas vias mesmo quando não é ponta de nenhuma; mais quadras são vistas e avaliadas.",
+  "rotatoria_area_mm2": 6.0,
+  "quadra_area_min_mm2": 6.0,
+  "quadra_largura_min_mm": 0.8,
+  "ponta_min_mm": {"cbge_trecho_arruamento_l": 4, "*": 10},
+  "destino_raio_mm": 2,
+  "destino_camadas": ["edf_*", "eco_*", "enc_*", "aer_*", "cbge_cemiterio_*", "constr_*", "infra_elemento_energia_*", "infra_pista_pouso_*"],
+  "destino_comentario": "Uma ponta solta fica se chega a uma feição NOMEADA destas camadas.",
+  "componente_min_mm": 20,
+  "nos_preservados": ["tra_ponte_l", "tra_tunel_l", "tra_passagem_elevada_viaduto_l", "tra_travessia_l", "infra_elemento_viario_l"],
+  "fonte": "ponta_min 10 mm: ET-ADGV; demais valores: calibrar"
+ },
+ "dependentes": [
+  {"camadas": ["tra_ponte_l", "tra_tunel_l", "tra_passagem_elevada_viaduto_l", "tra_travessia_l", "dut_galeria_bueiro_l", "rel_aterro_l", "rel_corte_l", "infra_elemento_viario_l", "infra_alteracao_fisiografica_antropica_l"], "base": "viario"},
+  {"camadas": ["dut_galeria_bueiro_l", "tra_travessia_l"], "base": "drenagem"},
+  {"camadas": ["hid_barragem_l", "infra_barragem_l"], "base": "agua"}
+ ],
+ "dependentes_comentario": "Saem quando a feição em que se apoiam foi eliminada.",
+ "curvas": {
+  "camadas": ["rel_curva_nivel_l", "elemnat_curva_nivel_l"],
+  "cota": ["cota"], "tipo": ["tipocurv", "tipocurvanivel", "indice"],
+  "valores_tipo": {"mestra": ["Mestra", 1], "normal": ["Normal", 2]},
+  "equidistancia": "padrao",
+  "equidistancia_padrao_m": {"50000": 20, "100000": 40},
+  "equidistancia_comentario": "'padrao' usa o valor da escala acima e, sem valor, a ET-RDG; 'norma' usa sempre a Tabela 1 da ET-RDG, pela variação do relevo; ou um número em metros. Definição do projeto: 10 m em 1:25.000, 20 m em 1:50.000 e 40 m em 1:100.000.",
+  "fechada_perimetro_min_mm": 12,
+  "fonte": "equidistância: ET-RDG 2025, Tabela 1; perímetro: DSGTools (Generalize Contour Lines)"
+ },
+ "pontos_cotados": {
+  "camadas": ["rel_ponto_cotado_altimetrico_p", "elemnat_ponto_cotado_p"],
+  "cota": ["cota"], "comprovado": {"cotacomp|cota_comprovada": ["Sim", 1]},
+  "distancia_min_mm": 20, "quadricula_mm": 80,
+  "fonte": "ET-RDG 2025, item 2.2.6: mínimo de 20 mm entre pontos, um a cada quatro quadrículas UTM"
+ },
+ "edificacoes": {
+  "camadas": ["edf_*_p", "constr_edificacao_p", "cbge_deposito_geral_p", "snb_dep_abast_agua_p", "constr_deposito_p"],
+  "genericas": ["edf_edificacao_p"],
+  "generica_se": {"constr_edificacao_p": {"tipo": [0]}},
+  "dentro_de_area_edificada": "so_nomeadas",
+  "distancia_generica_mm": 0.7,
+  "distancia_demais_mm": 1.0,
+  "homonimos_mm": 6,
+  "fonte": "supressão em área edificada: ET-RDG 2025, item 2.1; distâncias: recomendação da pesquisa do projeto (35 m e 50 m em 1:50.000), pelo tamanho do símbolo da DSG mais 0,2 mm; calibrar"
+ },
+ "pontos": {
+  "comentario": "Outras camadas de ponto: distância mínima entre símbolos da mesma camada.",
+  "distancia_mm": {"enc_torre_comunic_p": 3, "hdv_atracadouro_terminal_p": 2, "enc_est_gerad_energia_eletrica_p": 3, "*": 0}
+ },
+ "areas_para_ponto": {
+  "comentario": "Áreas fora da cobertura, abaixo do mínimo da ET-ADGV, viram ponto quando a classe admite ponto; senão saem.",
+  "excecao_nomeada": true
+ },
+ "linhas_ligadas": {
+  "comentario": "Linha abaixo do comprimento mínimo fica se pelo menos 'pontas' extremidades tocam uma linha destas camadas (a norma manda tirar as isoladas).",
+  "enc_trecho_energia_l": {"camadas": ["enc_trecho_energia_l"], "pontas": 1},
+  "hid_canal_l": {"camadas": ["hid_canal_l", "hid_trecho_drenagem_l"], "pontas": 2}
+ },
+ "linhas_sem_camada_de_ponto": ["infra_elemento_viario_l", "infra_alteracao_fisiografica_antropica_l"],
+ "sem_simplificar": ["lml_unidade_*", "lml_terra_*", "lml_municipio_a", "lml_pais_a", "llp_*"],
+ "eliminar_camadas": [],
+ "por_escala": {
+  "comentario": "Valores próprios de uma escala de destino; prevalecem sobre os de cima. Quadras em 1:100.000: calibrar.",
+  "100000": {"viario": {"cruzamento_em_vertice_comum": true, "quadra_area_min_mm2": 16.0, "quadra_largura_min_mm": 1.3, "destino_raio_mm": 0.5}}
+ }
+}

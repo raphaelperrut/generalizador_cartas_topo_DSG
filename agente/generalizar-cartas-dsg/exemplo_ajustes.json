@@ -1,0 +1,4 @@
+{
+ "curvas": {"equidistancia": 10},
+ "edificacoes": {"distancia_generica_mm": 1.0}
+}
