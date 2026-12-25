@@ -293,7 +293,7 @@ def _faixas_estreitas(g, larg, comp_min):
     return r
 
 
-def colapsa_estreitos(feicoes, alvo, larg, comp_min, eixos):
+def colapsa_estreitos(feicoes, alvo, larg, comp_min, eixos, preserva=lambda g: False):
     """Tira dos polígonos-alvo os trechos estreitos, que ficam representados só pela linha.
 
     A faixa retirada é dividida pelo eixo (as linhas de drenagem), e cada lado fica sem
@@ -313,6 +313,8 @@ def colapsa_estreitos(feicoes, alvo, larg, comp_min, eixos):
         g = geom(f)
         faixas = []
         for p in _faixas_estreitas(g, larg, comp_min):
+            if preserva(p):
+                continue
             dentro = 0.0
             linhas = [ge[i] for i in idx.intersects(p.boundingBox())]
             linhas = [q for q in linhas if q.intersects(p)]
@@ -392,5 +394,8 @@ def fecha_vazios(feicoes, alvo, proibido, dist, grupo):
             r.append(f)
             continue
         r += novos
-        r += [f.copia(c=c) for c in partes(g, "A", 0.5)]
+        for c in partes(g, "A", 0.5):
+            q = f.copia(c=c)
+            q.marca = "resto"       # sobra de corte: não vale como feição própria na moldura
+            r.append(q)
     return r, ganho

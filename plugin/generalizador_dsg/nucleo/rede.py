@@ -274,7 +274,7 @@ class _Faces:
         return s
 
 
-def colapsa_rotatorias(linhas, area_max):
+def colapsa_rotatorias(linhas, area_max, preserva=lambda f: False):
     """Rotatória pequena vira o cruzamento das vias que chegam nela."""
     n_total = 0
     for _ in range(3):
@@ -287,7 +287,7 @@ def colapsa_rotatorias(linhas, area_max):
                 continue
             es = [e for e in fc.arestas[k] if fc.face[2 * e] != fc.face[2 * e + 1]]
             nos = {linhas[e].c[0] for e in es} | {linhas[e].c[-1] for e in es}
-            if any(e in some for e in es) or any(v in muda for v in nos):
+            if any(e in some for e in es) or any(v in muda for v in nos) or any(preserva(linhas[e]) for e in es):
                 continue
             pts = [p for e in es for p in linhas[e].c]
             cen = (round(sum(p[0] for p in pts) / len(pts)), round(sum(p[1] for p in pts) / len(pts)))
@@ -310,7 +310,7 @@ def colapsa_rotatorias(linhas, area_max):
     return linhas, n_total
 
 
-def rarefaz_malha(linhas, area_min, larg_min, peso, protege):
+def rarefaz_malha(linhas, area_min, larg_min, peso, protege, intocavel=lambda f: False):
     """Remove vias até toda quadra ter área e largura representáveis.
 
     Largura média da quadra = 2 x área / perímetro. Sai sempre a via menos importante do
@@ -319,6 +319,7 @@ def rarefaz_malha(linhas, area_min, larg_min, peso, protege):
     """
     fc = _Faces(linhas)
     st = strokes(linhas, peso)
+    fixa = [intocavel(f) for f in linhas]
     imp = [(peso(f),) + st[i] + (fc.comp[i], i) for i, f in enumerate(linhas)]
     pai = list(range(len(fc.area)))
 
@@ -342,7 +343,7 @@ def rarefaz_malha(linhas, area_min, larg_min, peso, protege):
             continue
         cand = []
         for e in fc.arestas[k]:
-            if e in fora:
+            if e in fora or fixa[e]:
                 continue
             f1, f2 = raiz(fc.face[2 * e]), raiz(fc.face[2 * e + 1])
             if f1 != f2:
