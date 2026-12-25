@@ -1,0 +1,6 @@
+Generalizador DSG. Software livre sob a GNU General Public License, versão 3 ou posterior
+(https://www.gnu.org/licenses/gpl-3.0.html). Sem garantia.
+
+Créditos: a tabela dados/MI100.csv (mapa índice das folhas 1:100.000) vem do plugin DSGTools, da
+Diretoria de Serviço Geográfico (https://github.com/dsgoficial/DsgTools). Os mínimos em
+dados/et_adgv_30_tabela1.json foram transcritos da ET-ADGV 3.0 (EB80-N-72.005, 2018).

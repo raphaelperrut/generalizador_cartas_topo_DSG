@@ -1,0 +1,16 @@
+# O que cada etapa faz e onde falha
+
+| Etapa | Método | Falha conhecida |
+|---|---|---|
+| Seleção por classe | Coluna de escalas da Tabela 1 da ET-ADGV 3.0 decide quais classes saem | Classe ausente da tabela é mantida |
+| União das folhas | Emenda linhas e polígonos na divisa das folhas de origem, com folga de 5 m | Linha que não chega à divisa na origem fica solta e vai para pendências |
+| Cobertura do solo | Polígono menor que o mínimo passa ao vizinho com maior fronteira, preferindo a mesma classe; manchas urbanas próximas se unem; rio com menos de 0,8 mm na carta vira linha | Não há critério de largura para faixas de vegetação |
+| Drenagem | Ordena os cursos pelo comprimento até a nascente (Horton) e tira afluentes sem nome com menos de 10 mm na carta | Depende de a rede estar bem conectada |
+| Malha viária | Retira a via menos importante de cada quadra ilegível, converte rotatória pequena em cruzamento e poda pontas soltas; rodovias e acessos a locais nomeados ficam | Pista dupla com retornos guarda só um lado e pode deixar pequena quebra; esse deslocamento não entra no valor máximo medido. Em 1:50.000, quadras cujas vias se cruzam em vértice que não é ponta de nenhuma não são avaliadas (parâmetro `viario.cruzamento_em_vertice_comum`); em 1:100.000 são |
+| Relevo | Curvas a cada 20 m em 1:50.000 e 40 m em 1:100.000 (definição do projeto; a ET-RDG varia com o relevo), mestra a cada quinta; pontos cotados a pelo menos 20 mm entre si na carta | Não redesenha curva pela drenagem simplificada |
+| Edificações e pontos | Área abaixo do mínimo vira ponto; genérica dentro de área densamente edificada sai; símbolos próximos demais são reduzidos, com prioridade para os nomeados | Não desloca nem agrupa; o alinhamento de casas pode se perder |
+| Simplificação | Fronteiras comuns são simplificadas uma vez só (Douglas-Peucker em obras humanas, Visvalingam no que é natural), tolerância de 0,2 mm na carta (10 m em 1:50.000); onde surgiria cruzamento a tolerância cai | Cruzamentos que já existem na origem permanecem |
+| Conferência | Validade, vãos e sobreposição da cobertura, mínimos, continuidade entre folhas, contagem por classe | Não avalia legibilidade nem posição em relação à imagem |
+
+Base: ET-EDGV 3.0, ET-ADGV 3.0 (2018) e ET-RDG (2025). Não vêm de norma, e pedem calibração: tolerância de
+simplificação, tamanho de quadra e rotatória, distância entre edificações e união de manchas urbanas.
