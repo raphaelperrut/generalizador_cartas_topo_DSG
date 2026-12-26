@@ -96,7 +96,7 @@ Se o mesmo problema se repete em várias cartas, a regra padrão pode mudar para
 2. Escreva um resumo no título e cole o texto de sugestão gerado pelo agente (a partir da versão 0.7.0). Sem ele, preencha o modelo que aparece no campo.
 3. Confira se não há coordenadas, dados das cartas nem informação de acesso restrito, porque o repositório é público, e envie.
 
-O formulário recebe só texto, sem arquivos. Nada do que é enviado altera o código: as sugestões são lidas pelo responsável pelo projeto, e as aceitas entram em uma versão nova do plugin e do agente.
+O formulário recebe só texto. Arquivos, imagens e links, inclusive em comentários, serão apagados sem ser abertos. Nada do que é enviado altera o código: as sugestões são lidas pelo responsável pelo projeto, e as aceitas entram em uma versão nova do plugin e do agente.
 
 ## Limites
 

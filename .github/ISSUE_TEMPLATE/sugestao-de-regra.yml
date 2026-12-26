@@ -7,7 +7,8 @@ body:
     attributes:
       value: |
         Este repositório é **público**: qualquer pessoa pode ler o que for enviado aqui.
-        Envie só texto, uma sugestão por formulário. Não envie arquivos, coordenadas, vetores nem imagens das cartas.
+        Envie só texto, uma sugestão por formulário. Não envie coordenadas nem dados das cartas.
+        **Arquivos, imagens e links não são aceitos**, nem em comentários: serão apagados sem ser abertos.
   - type: textarea
     id: relatorio
     attributes:
