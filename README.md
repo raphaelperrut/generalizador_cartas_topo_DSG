@@ -2,7 +2,7 @@
 
 Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0 e, em teste, 1:100.000 a partir das 1:50.000. Funciona como plugin do QGIS ou operado por um agente de IA. Trabalha só com vetores e nunca altera os dados de entrada.
 
-> **Protótipo, versão 0.5.4.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
+> **Protótipo, versão 0.6.0.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
 
 | Passagem | Situação |
 |---|---|
@@ -81,6 +81,8 @@ Edificações genéricas ficam a pelo menos 80 m entre si em 1:50.000 (1,6 mm na
 Em 1:100.000, escolas, unidades de saúde e igrejas ficam só onde não há outra referência com nome a até 1 km. Hospitais, maternidades, prontos atendimentos e universidades não são retirados por essa regra. O parâmetro é `edificacoes.so_onde_falta_referencia`.
 
 Ruas sem saída saem quando têm menos de 10 mm na carta, mínimo da ET-ADGV 3.0: 500 m em 1:50.000 e 1 km em 1:100.000. Fica a via mais próxima de cada local com nome, para não perder o acesso. O parâmetro é `viario.ponta_min_mm`.
+
+Massas d'água vizinhas do mesmo tipo viram um polígono só, com os atributos do maior. A vegetação vizinha também se une quando a classe e os atributos são iguais, sem considerar a densidade. O parâmetro é `cobertura.uniao_vizinhas`.
 
 Linhas e áreas que tocam a moldura da folha são mantidas mesmo abaixo do mínimo, porque continuam na carta vizinha. Por isso podem aparecer polígonos muito pequenos junto à borda. Para desligar, use `gerais.manter_na_moldura`.
 
