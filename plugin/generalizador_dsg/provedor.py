@@ -3,12 +3,13 @@ import os
 from qgis.core import QgsProcessingProvider
 from qgis.PyQt.QtGui import QIcon
 
-from .algoritmo import Generalizar
+from .algoritmo import Corrigir, Generalizar
 
 
 class Provedor(QgsProcessingProvider):
     def loadAlgorithms(self):
         self.addAlgorithm(Generalizar())
+        self.addAlgorithm(Corrigir())
 
     def id(self):
         return "generalizador_dsg"

@@ -1,6 +1,6 @@
 ---
 name: generalizar-cartas-dsg
-description: Generaliza cartas topográficas vetoriais da DSG (EDGV 3.0) de 1:25.000 para 1:50.000 e de 1:50.000 para 1:100.000, confere o resultado e ajusta as regras. Use quando pedirem para generalizar folhas, gerar a 50k a partir da 25k ou explicar um resultado do generalizador.
+description: Generaliza cartas topográficas vetoriais da DSG (EDGV 3.0) de 1:25.000 para 1:50.000 e de 1:50.000 para 1:100.000, confere o resultado e corrige só os problemas apontados em cartas reprovadas. Use quando pedirem para generalizar folhas, gerar a 50k a partir da 25k, corrigir uma carta já generalizada (algo que devia ter unido, sumido ou ficado) ou explicar um resultado do generalizador.
 ---
 
 # Generalizar cartas da DSG
@@ -48,7 +48,74 @@ Leia `relatorio.json` na pasta de saída:
 Linha ou área que toca a moldura fica mesmo abaixo do mínimo, porque continua na carta vizinha
 (`gerais.manter_na_moldura`). O relatório conta esses casos em `abaixo_do_minimo_cortadas_pela_moldura`: não são erro.
 
-## Ajustar
+## Corrigir cartas reprovadas
+
+É o seu principal trabalho: a pessoa generaliza um lote no plugin, aprova a maioria e diz o que está errado nas outras.
+Não generalize de novo nem mude regra geral por causa de um problema localizado. Aponte as correções; o motor refaz só
+aquilo e não toca no resto das cartas, nem nas folhas vizinhas aprovadas.
+
+Os comandos abaixo recebem a pasta de saída da generalização (0.7.0 ou mais nova, com `geracao.json`). `consultar`,
+`registrar` e `sugerir` só precisam de Python; `corrigir` precisa do QGIS. No Windows com QGIS use `rodar.bat consultar ...`;
+nos outros casos, `python3 generalizador_dsg/linha_de_comando.py consultar ...`.
+
+1. **Ache a feição.** `consultar PASTA --texto "Ribeirão"`, ou `--em -48.33 -10.18 --raio_mm 5` (também E N em UTM), com
+   `--classe`, `--folha 1644-1-SO` e `--retiradas` (só o que saiu). Cada resposta traz `ponto`, que serve direto na
+   correção, e `situacao`: "na carta" ou "saiu:" com o motivo. Se houver mais de uma candidata, pergunte qual é.
+2. **Escreva as correções** em um JSON, com as palavras da pessoa em `pedido`:
+
+```json
+[
+ {"acao": "unir", "classe": "hid_massa_dagua_a", "pontos": [[-48.301, -10.205], [-48.298, -10.207]], "pedido": "o lago ficou em dois pedaços"},
+ {"acao": "manter", "classe": "cbge_trecho_arruamento_l", "pontos": [[-48.3475, -10.1281]], "pedido": "essa rua devia ficar"},
+ {"acao": "retirar", "classe": "veg_floresta_a", "pontos": [[-48.4994, -10.4531]], "valor": "veg_campo_a", "pedido": "tirar esta mancha"},
+ {"acao": "regra", "folha": "1644-3-NE", "parametro": "edificacoes.distancia_generica_mm", "valor": 2.4, "pedido": "casinhas demais nesta folha"}
+]
+```
+
+| Ação | Para quê | Lugar |
+|---|---|---|
+| `unir` | polígonos vizinhos da mesma classe que deviam ser um só, mesmo com nome ou atributo diferente; ficam os atributos do maior. Manchas urbanas separadas por até 4 mm têm a faixa preenchida | um ponto dentro de cada um |
+| `separar` | o polígono de origem não devia ter sido unido ou absorvido | ponto dentro dele |
+| `manter` | feição que saiu e devia ficar | ponto sobre ela, ou `area` com todas as da classe |
+| `retirar` | feição que ficou e devia sair. Via: sai o trecho entre os dois cruzamentos. Rio: sai também o que corre para ele. Mancha: é absorvida pelo vizinho, ou pela classe dita em `valor` | ponto, ou `area` |
+| `regra` | outro valor de uma regra só em uma parte da carta (`parametro` e `valor`) | `area` (dois cantos ou contorno) ou `folha` |
+
+   Regras que aceitam valor local: `edificacoes.distancia_generica_mm`, `edificacoes.distancia_demais_mm`,
+   `pontos.distancia_mm`, `viario.ponta_min_mm`, `viario.quadra_area_min_mm2`, `viario.quadra_largura_min_mm`,
+   `gerais.simplificacao_mm` e, com `classe`, `minimos.area_min_mm2` e `minimos.comp_min_mm`.
+3. **Aplique.**
+   - Com QGIS na máquina: `corrigir PASTA --arquivo novas.json --simular`, confira se só muda o esperado, e repita sem
+     `--simular`. Leva o tempo de uma generalização, porque o cálculo é refeito em memória, mas só grava o que mudou.
+   - Sem QGIS: `registrar PASTA novas.json` confere tudo e grava no `correcoes.geojson`. Devolva esse arquivo e peça para a
+     pessoa rodar Vetor > Generalizador DSG > Corrigir cartas generalizadas, escolhendo a pasta das cartas (e o arquivo, se
+     ele não estiver nela). Diga que as cartas ainda não mudaram.
+4. **Confira e conte.** Leia `correcoes` (situacao e resultado de cada uma), `cartas`, `cartas_intactas` e `alertas`.
+   "sem efeito" ou "não aplicada" não é sucesso: diga por quê e proponha outro caminho. Diga em que folha mudou, quantas
+   feições e que as demais cartas ficaram iguais. Se a mudança toca o limite externo do lote, avise para conferir a vizinha.
+
+Vale tudo ou nada: se uma correção da lista estiver errada, nenhuma é gravada. `corrigir PASTA --desfazer 3` desfaz a de
+número 3. As correções ficam no `correcoes.geojson` (abre no QGIS) e são reaplicadas se a carta for gerada de novo na mesma
+pasta. Ajuste feito à mão fora do lugar corrigido é preservado; se a correção cair em cima dele, o motor recusa e avisa.
+Não edite o `geracao.json` nem os GeoPackages das cartas.
+
+O que não é correção de generalização: nome, classe ou traçado errado na folha de origem (corrija na origem); posição de
+nome e símbolo sobreposto (é do editor de cartas); unir classes diferentes (não se faz). Depois de corrigir a 1:50.000, a
+1:100.000 feita com ela precisa ser gerada de novo.
+
+### Quando o problema se repete
+
+Três correções do mesmo tipo na mesma classe, ou o mesmo problema em mais de uma carta, indicam que a regra é que precisa
+mudar. Ofereça sempre: "isso se repetiu N vezes; quer que eu prepare uma sugestão de mudança da regra?". **Não altere o
+plugin nem o `regras_padrao.json` desta máquina**: se cada pessoa mudar o seu, as cartas deixam de ser comparáveis.
+
+`sugerir PASTA` grava um `sugestao_de_regra_*.txt` por problema repetido. Complete com `--resumo`, `--hoje`, `--deveria`,
+`--valor`, `--efeito` (só número medido) e `--motivo`, em termos gerais: sem coordenada, número de carta, nome de lugar,
+pasta ou nome de pessoa. Mostre o texto e peça para a pessoa enviá-lo em particular ao responsável pelo generalizador, que
+decide e distribui a versão nova. Você não envia nada.
+
+## Ajustar a carta inteira
+
+Só quando a pessoa quer outro resultado na carta toda, não para consertar um lugar.
 
 Medidas em mm na carta de destino (1 mm = 50 m em 1:50.000). Mude um parâmetro por vez, grave em pasta nova e compare
 as contagens das duas rodadas.

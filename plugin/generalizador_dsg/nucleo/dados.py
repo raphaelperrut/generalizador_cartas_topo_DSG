@@ -46,7 +46,7 @@ def listar_fontes(entradas):
             achou = sorted(set(glob.glob(os.path.join(glob.escape(e), "**", "*"), recursive=True)))
             for c in achou:
                 # resultados de uma rodada anterior: o bloco contínuo repete as folhas
-                if not os.path.basename(c).startswith(("bloco_continuo_", "pendencias")):
+                if not os.path.basename(c).startswith(("bloco_continuo_", "pendencias", "retiradas", "correcoes")):
                     um(c, None)
         else:
             um(e, None)

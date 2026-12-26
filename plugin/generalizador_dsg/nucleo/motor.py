@@ -9,13 +9,14 @@ from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle, QgsSpatialIndex
 
 from . import cobertura as cob
 from . import folhas, pontos, rede, relatorio
+from .apontar import Apontadas, ponto_de
 from .base import (Feicao, Grade, M, ProjecaoLocal, area_poligono, bbox, geom_de, casa, chave_atributos,
                    comprimento, geom, limpa_anel, partes, valor)
 from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.6.0"
+VERSAO = "0.7.0"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -24,8 +25,10 @@ class Cancelado(Exception):
 
 
 class Motor:
-    def __init__(self, dados, regras, aviso=print, progresso=lambda p: None, cancelado=lambda: False):
-        self.dd, self.r = dados, regras
+    def __init__(self, dados, regras, aviso=print, progresso=lambda p: None, cancelado=lambda: False, correcoes=()):
+        self.dd, self.r, self.correcoes = dados, regras, correcoes
+        self.retiradas = []                 # o que saiu e por quê, para consulta e correção
+        self.sep = {}
         self.aviso, self._prog, self._canc = aviso, progresso, cancelado
         self.log = defaultdict(Counter)     # camada -> motivo -> quantidade
         self.pend = []                      # (tipo, descrição, ponto mm)
@@ -48,6 +51,42 @@ class Motor:
     def sai(self, fs, motivo):
         for f in fs:
             self.log[f.camada][motivo] += 1
+            p = ponto_de(f).asPoint()
+            med = 0 if f.tipo == "P" else comprimento(f.c) if f.tipo == "L" else area_poligono(f.c)
+            self.retiradas.append(Feicao("retiradas_p", {
+                "classe": f.camada, "nome": valor(f, "nome"), "motivo": motivo, "medida": round(med, 1)},
+                "P", (round(p.x() * M), round(p.y() * M))))
+
+    # ---------------------------------------------------------------- correções apontadas
+    def manter(self, fs, usa=True):
+        """Teste: a feição foi apontada para ficar."""
+        ids = self.ap.acha("manter", fs)
+        if usa:
+            for c in ids.values():
+                self.ap.nota(c["id"], "mantida")
+        return lambda f: id(f) in ids
+
+    def volta(self, fica, fora):
+        """Devolve a fica o que saiu mas foi apontado para ficar."""
+        if not fora or not self.ap.poracao.get("manter"):
+            return fica, fora
+        m = self.manter(fica + fora)
+        return fica + [f for f in fora if m(f)], [f for f in fora if not m(f)]
+
+    def minimo(self, f, k):
+        """Mínimo da classe (mm ou mm²) no lugar da feição."""
+        return self.ap.regra("minimos." + k, f, self.r.minimo(f.camada).get(k) or 0)
+
+    def retira_apontadas(self):
+        """Pontos, linhas e áreas soltas apontados para sair. Redes e cobertura saem nas suas etapas."""
+        r = self.r
+        outras = (r["drenagem"]["camadas"] + r["viario"]["camadas"] + r["cobertura"]["agua"]
+                  + r["cobertura"]["urbana"] + r["cobertura"]["demais"])
+        ids = self.ap.acha("retirar", [f for f in self.fs if not r.casa(f.camada, outras)])
+        fora = self.tira(lambda f: id(f) in ids)
+        for f in fora:
+            self.ap.nota(ids[id(f)]["id"], "retirada")
+        self.sai(fora, "retirada por correção")
 
     def nota(self, tipo, texto, pt):
         self.pend.append((tipo, texto, pt))
@@ -66,9 +105,15 @@ class Motor:
         for u in self.r["cobertura"]["uniao_vizinhas"]:
             if self.r.casa(f.camada, u["camadas"]):
                 if "separa" in u:
-                    return (f.camada,) + tuple(str(valor(f, c)) for c in u["separa"])
-                return (f.camada,) + chave_atributos(f, self.ign | set(u["ignora"]))
-        return self.chave(f)
+                    return self.sep.get(id(f), ()) + (f.camada,) + tuple(str(valor(f, c)) for c in u["separa"])
+                return self.sep.get(id(f), ()) + (f.camada,) + chave_atributos(f, self.ign | set(u["ignora"]))
+        return self.sep.get(id(f), ()) + self.chave(f)
+
+    def _separa(self, fs):
+        ids = self.ap.acha("separar", fs)
+        for c in ids.values():
+            self.ap.nota(c["id"], "separada")
+        self.sep = {k: (("correcao", c["id"]),) for k, c in ids.items()}
 
     # ---------------------------------------------------------------- preparação
     def prepara(self):
@@ -100,6 +145,7 @@ class Motor:
         self.cost_y = sorted(v for v in oy if b0[1] < v < b1[1])
         self.limites = self._limites()
         self.tol_moldura = int(self.r["gerais"]["ajuste_entre_folhas_m"] * M)
+        self.ap = Apontadas(self.correcoes, p, self.bloco, o, d)
         self.fs, corr = self.dd.feicoes(p)
         self.info["geometrias_corrigidas_na_leitura"] = corr
         nesp = (dx * dy) / (folhas.TAMANHO[o][0] * folhas.TAMANHO[o][1])
@@ -150,8 +196,9 @@ class Motor:
         r = self.r
         self.entrada_resumo = relatorio.resumo(self.fs, self)
         self.etapa("Retirando classes não previstas na escala de destino", 8)
-        for f in self.tira(lambda f: not r.prevista(f.camada) or r.casa(f.camada, r["eliminar_camadas"])):
-            self.log[f.camada]["classe não prevista na escala (ET-ADGV)"] += 1
+        prev = lambda f: r.prevista(f.camada) and not r.casa(f.camada, r["eliminar_camadas"])
+        manter = self.manter([f for f in self.fs if not prev(f)])
+        self.sai(self.tira(lambda f: not prev(f) and not manter(f)), "classe não prevista na escala (ET-ADGV)")
         self.etapa("Unindo as folhas de origem", 10)
         self.une_folhas()
         self.etapa("Cobertura do solo e massas d'água", 20)
@@ -170,6 +217,7 @@ class Motor:
         self.edificacoes()
         self.pontos()
         self.linhas_curtas()
+        self.retira_apontadas()
         self.etapa("Simplificação topológica", 72)
         self.simplifica()
         for f in self.fs:
@@ -256,6 +304,7 @@ class Motor:
         margens = [v for f in self.fs if f.tipo == "L" and r.casa(f.camada, r["drenagem"]["camadas"])
                    for v in (f.c[0], f.c[-1])]
         soltas0 = cob.costura(fs, self.na_moldura, extras=margens)
+        self._separa(fs)
         fu = cob.Fusao(fs)
         for f in fu.iguais(self.chave_vizinha):
             self.log[f.camada]["unida à vizinha da mesma classe"] += 1
@@ -266,7 +315,10 @@ class Motor:
         larg = r.m(r.tab["massa_dagua"]["larg_min_mm"])
         # faixa que corre ao longo da moldura só parece estreita porque a folha a cortou
         lados = QgsGeometry.unaryUnion([geom_de("L", [(a, b), (x, y)]) for a, b, x, y in self.limites])
-        cortada = lambda g: r["gerais"]["manter_na_moldura"] and g.buffer(.01, 2).intersection(lados).length() > larg
+        ficam = [p for c in self.ap.poracao.get("manter", ()) if any(r.casa(k, r["cobertura"]["agua"]) for k in c["classes"])
+                 for p in c["pts"] + ([c["area"]] if c["area"] is not None else [])]
+        cortada = lambda g: r["gerais"]["manter_na_moldura"] and g.buffer(.01, 2).intersection(lados).length() > larg \
+            or any(g.distance(p) <= self.ap.tol for p in ficam)
         fs, colap, sem_eixo = cob.colapsa_estreitos(
             fs, agua, larg, r.m(c["faixa_estreita_comp_min_mm"]), eixos, cortada)
         for g in sem_eixo:
@@ -278,10 +330,15 @@ class Motor:
         d = r.m(c["urbana_fechamento_mm"]) / 2
         pequena = lambda f: f.camada is not None and area_poligono(f.c) < \
             (r.minimo(f.camada).get("area_min_mm2") or 0) * r.mm2 and self.toca_moldura(f)
-        fs, ganho = cob.fecha_vazios(fs, urb, lambda f: agua(f) or pequena(f), d, self.chave)
+        self._separa(fs)
+        fs, ganho = cob.fecha_vazios(fs, urb, lambda f: agua(f) or pequena(f), d,
+                                     lambda f: self.sep.get(id(f), ()) + self.chave(f))
+        fs = self._aproxima_urbanas(fs, urb, agua)
         soltas = cob.costura(fs, self.na_moldura)
+        self._separa(fs)
         fu = cob.Fusao(fs)
         fu.iguais(lambda f: None if f.camada is None else self.chave_vizinha(f))
+        self._une_apontadas(fu)
         af = c["afinidade"]
         grupo = {n: i for i, g in enumerate(af["grupos"]) for n in g}
 
@@ -300,8 +357,7 @@ class Motor:
         def minimo(f):
             if f.camada is None:
                 return cob.INF
-            m = r.minimo(f.camada)
-            return (m.get("area_min_mm2") or 0) * r.mm2
+            return self.minimo(f, "area_min_mm2") * r.mm2
 
         # água mais estreita que o mínimo, sem relação com eixo: lagoa pequena
         # some. A que toca outra água de verdade continua com ela.
@@ -313,21 +369,43 @@ class Motor:
                     if not vz:
                         f.marca = "estreita"
         borda = set()      # polígonos que chegam à moldura ficam com qualquer tamanho
-        lim = lambda f: 0 if id(f) in borda else cob.INF if f.marca == "estreita" else minimo(f)
+        sair, recebe, usadas = set(), {}, set()
+        lim = lambda f: cob.INF if id(f) in sair else 0 if id(f) in borda else cob.INF if f.marca == "estreita" else minimo(f)
+        afim = lambda f, g: afinidade(f, g) * (1e6 if g.camada and recebe.get(id(f)) == g.camada else 1)
         # a fusão pode deixar um pedaço ligado só por um vértice, que vira polígono próprio:
         # por isso repete até não sobrar nada abaixo do mínimo
         for _ in range(5):
             borda = {id(fu.f[i]) for i, ms in enumerate(fu.membros) if fu.pai[i] == i and fu.f[i].camada
                      and any(fu.f[k].camada and fu.f[k].marca != "resto" and self.toca_moldura(fu.f[k]) for k in ms)}
-            fora = fu.elimina(lim, afinidade)
+            fica = {**self.ap.acha("manter", fu.f), **self.ap.acha("separar", fu.f)}
+            tirar = self.ap.acha("retirar", fu.f, usadas)       # uma vez só: depois o ponto cai no vizinho
+            usadas |= {c["id"] for c in tirar.values()}
+            sair.clear()
+            for i, ms in enumerate(fu.membros):
+                for k in ms:
+                    q = fu.f[k]
+                    if id(q) in fica:
+                        borda.add(id(fu.f[i]))
+                        self.ap.nota(fica[id(q)]["id"], "mantida")
+                    if id(q) in tirar:
+                        sair.add(id(fu.f[i]))
+                        recebe[id(fu.f[i])] = tirar[id(q)]["valor"]
+                        self.ap.nota(tirar[id(q)]["id"], "retirada")
+            fora = fu.elimina(lim, afim)
             for i, j, a in fora:
                 if fu.f[i].camada:
-                    self.log[fu.f[i].camada]["área absorvida pelo vizinho (abaixo do mínimo)"] += 1
+                    self.sai([fu.f[i]], "retirada por correção" if id(fu.f[i]) in sair else
+                             "área absorvida pelo vizinho (abaixo do mínimo)")
+            self._separa(fu.f)
             fu.iguais(lambda f: None if f.camada is None else self.chave_vizinha(f))
             fs = cob.desvira(fu.resultado())
             if not fora:
                 break
             fu = cob.Fusao(fs)
+        if self.ap.poracao.get("unir"):
+            fu = cob.Fusao(fs)
+            if self._une_apontadas(fu, True):
+                fs = cob.desvira(fu.resultado())
         for f in fs:
             f.marca = None
             if f.camada is None:
@@ -342,6 +420,52 @@ class Motor:
             "poligonos_apos_unir_folhas": dict(antes), "arestas_sem_par_na_entrada": soltas0,
             "arestas_sem_par_apos_edicao": soltas, "rio_estreito_convertido_em_linha_km": round(colap / 1000, 2),
             "area_edificada_acrescida_km2": round(ganho / 1e6, 3)}
+
+    def _aproxima_urbanas(self, fs, urb, agua):
+        """Manchas urbanas apontadas para unir e separadas por uma faixa: a faixa entre elas é preenchida."""
+        r = self.r
+        for c in self.ap.poracao.get("unir", ()):
+            alvo = [f for f in self.ap.alcanca(c, fs) if urb(f)]
+            if len(alvo) < 2:
+                continue
+            ids = {id(f) for f in alvo}
+            gs = [geom(f) for f in alvo]
+            d = max(min(g.distance(h) for h in gs if h is not g) for g in gs)
+            if d < .01:
+                continue
+            if d > r.m(4):
+                self.ap.nota(c["id"], f"não uniu: as manchas estão a {d:.0f} m uma da outra (limite {r.m(4):.0f} m)")
+                continue
+            fs, _ = cob.fecha_vazios(fs, lambda f: id(f) in ids, agua, d / 2 + r.m(.2), lambda f: 0)
+            self.ap.nota(c["id"], f"unida, preenchendo a faixa de {d:.0f} m entre as manchas")
+        return fs
+
+    def _une_apontadas(self, fu, fim=False):
+        """Junta polígonos vizinhos apontados, mesmo com atributos diferentes. Valem os atributos do maior."""
+        n = 0
+        dono = {id(fu.f[k]): i for i, ms in enumerate(fu.membros) for k in ms}
+        for c in self.ap.poracao.get("unir", ()):
+            alvo = sorted({dono[id(f)] for f in self.ap.alcanca(c, fu.f)}, key=lambda i: (-fu.area[i], i))
+            if not alvo:
+                if fim:
+                    self.ap.nota(c["id"], "não uniu: nenhum polígono desta classe no lugar marcado")
+                continue
+            if len(alvo) == 1 and fim and not self.ap.feito[c["id"]]:
+                self.ap.nota(c["id"], "não uniu: os pontos caem no mesmo polígono")
+            j, resto, andou = alvo[0], alvo[1:], True
+            while resto and andou:
+                andou = False
+                for i in list(resto):
+                    if i in fu.viz[j]:
+                        for k in fu.membros[i]:
+                            dono[id(fu.f[k])] = j
+                        fu.une(i, j)
+                        resto.remove(i)
+                        n, andou = n + 1, True
+                        self.ap.nota(c["id"], "unida")
+            if fim and resto:
+                self.ap.nota(c["id"], "não uniu tudo: os polígonos marcados não se encostam na carta generalizada")
+        return n
 
     # ---------------------------------------------------------------- drenagem
     def _indice(self, fs):
@@ -389,19 +513,23 @@ class Motor:
         obras = [f for f in self.fs if r.casa(f.camada, c["obras_que_protegem"])]
         oi, og = self._indice(obras)
 
+        manter = self.manter(fs)
+
         def protegido(f):
-            if self.toca_moldura(f):
+            if self.toca_moldura(f) or manter(f):
                 return True
             if not obras:
                 return False
             g = geom(f)
             return any(og[i].distance(g) < 1 for i in oi.intersects(g.boundingBox().buffered(1)))
-        lim = r.m(r.minimo(fs[0].camada).get("comp_min_mm") or 0)
+        lim = lambda f: r.m(self.minimo(f, "comp_min_mm"))
         fica, fora, ciclo = rede.poda_drenagem(
             fs, lim, lambda f: id(f) in dentro_ids, self.na_moldura, lambda f: valor(f, c["nome"]), protegido)
         self.sai(fora, "afluente abaixo do comprimento mínimo")
+        fica, tirados = self._retira_curso(fica)
+        fora += tirados
         self.dren_fora = fora
-        self.info["drenagem"] = {"trechos_em_ciclo_mantidos": ciclo, "comprimento_minimo_m": lim}
+        self.info["drenagem"] = {"trechos_em_ciclo_mantidos": ciclo, "comprimento_minimo_m": r.m(r.minimo(fs[0].camada).get("comp_min_mm") or 0)}
         # emenda, sem passar por cima da margem; campo de situação da EDGV Topo é refeito
         nos_margem = set()
         for f in fica:
@@ -416,6 +544,39 @@ class Motor:
         self.log[fs[0].camada]["emendada (mesmo curso)"] += len(fica) - len(m)
         self.fs += m
         self.dren = m
+
+    def _retira_curso(self, fs):
+        """Tira o trecho apontado, entre confluências, e o que corre para ele."""
+        ids = self.ap.acha("retirar", fs)
+        if not ids:
+            return fs, []
+        chega, sai = defaultdict(list), defaultdict(list)
+        for f in fs:
+            chega[f.c[-1]].append(f)
+            sai[f.c[0]].append(f)
+        some = {}
+        for f in fs:
+            if id(f) not in ids:
+                continue
+            c = ids[id(f)]
+            fila = [f]
+            v = f
+            while c["area"] is None and len(sai[v.c[-1]]) == 1 and len(chega[v.c[-1]]) == 1 and sai[v.c[-1]][0] not in fila:
+                v = sai[v.c[-1]][0]
+                fila.append(v)
+            km = 0
+            while fila:
+                v = fila.pop()
+                if id(v) in some:
+                    continue
+                some[id(v)] = v
+                km += comprimento(v.c) / 1000
+                if all(id(q) in some for q in sai[v.c[0]]):
+                    fila += chega[v.c[0]]
+            self.ap.nota(c["id"], f"retirada com o que corre para ela ({km:.1f} km)")
+        fora = list(some.values())
+        self.sai(fora, "retirada por correção")
+        return [f for f in fs if id(f) not in some], fora
 
     def _corta(self, pts, cortes):
         """Divide a linha nos pontos dados (que podem estar no meio de um segmento)."""
@@ -498,15 +659,21 @@ class Motor:
                 pc[k] = self._peso(f)
             return pc[k][0]
         protege = lambda f: (peso(f), pc[self.chave(f)][1])[1]
-        fs, nrot = rede.colapsa_rotatorias(fs, c["rotatoria_area_mm2"] * r.mm2, self.toca_moldura)
-        fs, fora, trav = rede.rarefaz_malha(fs, c["quadra_area_min_mm2"] * r.mm2,
-                                            r.m(c["quadra_largura_min_mm"]), peso, protege, self.toca_moldura)
+        manter = self.manter(fs)
+        fs, nrot = rede.colapsa_rotatorias(fs, c["rotatoria_area_mm2"] * r.mm2,
+                                           lambda f: self.toca_moldura(f) or manter(f))
+        manter = self.manter(fs)
+        fs, fora, trav = rede.rarefaz_malha(
+            fs, lambda f: self.ap.regra("viario.quadra_area_min_mm2", f, c["quadra_area_min_mm2"]) * r.mm2,
+            lambda f: r.m(self.ap.regra("viario.quadra_largura_min_mm", f, c["quadra_largura_min_mm"])),
+            peso, protege, lambda f: self.toca_moldura(f) or manter(f))
         self.sai(fora, "via de quadra menor que o mínimo representável")
         fora_t = list(fora)
         # cada destino nomeado segura um acesso só: a via mais próxima dele
         raio = r.m(c["destino_raio_mm"])
         idx, gs = self._indice(fs)
-        acesso = set()
+        manter = self.manter(fs)
+        acesso = {id(f) for f in fs if manter(f)}
         for f in self.fs:
             if f.tipo in "PA" and r.casa(f.camada, c["destino_camadas"]) and valor(f, "nome") is not None:
                 g = geom(f)
@@ -515,7 +682,7 @@ class Motor:
                 if perto and min(perto)[0] <= raio:
                     acesso.add(id(fs[min(perto)[3]]))
         destino = lambda f: id(f) in acesso or self.toca_moldura(f)
-        ponta = lambda f: r.m(r.por_camada(c["ponta_min_mm"], f.camada))
+        ponta = lambda f: r.m(self.ap.regra("viario.ponta_min_mm", f, r.por_camada(c["ponta_min_mm"], f.camada)))
         fs, fora = rede.poda_pontas(fs, ponta, self.na_moldura, destino)
         self.sai(fora, "ponta solta abaixo do comprimento mínimo")
         fora_t += fora
@@ -529,6 +696,11 @@ class Motor:
         self.sai(fora, "rede isolada pequena")
         fora_t += fora
         fs = [f for i, f in enumerate(fs) if i not in some]
+        fs, tirados = self._retira_vias(fs)
+        if tirados:
+            fs, pontas = rede.poda_pontas(fs, ponta, self.na_moldura, destino)
+            self.sai(pontas, "ponta solta abaixo do comprimento mínimo")
+            fora_t += tirados + pontas
         fs = self._refixa(fs, fixos)
         fs = rede.reune(rede.emenda(fs, self.chave, fixos), self.chave)
         self.via_fora = fora_t
@@ -539,6 +711,36 @@ class Motor:
             "comprimento_depois_km": round(sum(comprimento(f.c) for f in fs) / 1000, 1),
             "redes_desconexas_antes": len(comp0), "redes_desconexas_depois": len(rede.componentes(rede.segmenta(fs, c["cruzamento_em_vertice_comum"])))}
         self.fs += fs
+
+    def _retira_vias(self, fs):
+        """Tira a via apontada entre os dois cruzamentos que restaram (ponto), ou os trechos de dentro da área."""
+        ids = self.ap.acha("retirar", fs)
+        if not ids:
+            return fs, []
+        nos, some = rede.incidencia(fs), {}
+        antes = len(rede.componentes(fs))
+        for i, f in enumerate(fs):
+            c = ids.get(id(f))
+            if c is None:
+                continue
+            some[i] = c
+            for lado in (0, 1) if c["area"] is None else ():
+                k, v = i, f.c[0 if lado == 0 else -1]
+                while len(nos[v]) == 2:
+                    j = next((j for j, _ in nos[v] if j != k), k)
+                    if j in some:
+                        break
+                    some[j] = c
+                    k, v = j, fs[j].c[-1] if fs[j].c[0] == v else fs[j].c[0]
+        fora = [fs[i] for i in some]
+        fica = [f for i, f in enumerate(fs) if i not in some]
+        for c in {c["id"]: c for c in some.values()}.values():
+            km = sum(comprimento(fs[i].c) for i, d in some.items() if d is c) / 1000
+            self.ap.nota(c["id"], f"retirada ({km:.2f} km)")
+            if len(rede.componentes(fica)) > antes:
+                self.ap.nota(c["id"], "atenção: a malha viária ficou partida em mais pedaços")
+        self.sai(fora, "retirada por correção")
+        return fica, fora
 
     def _refixa(self, fs, nos):
         """Volta a separar a via nas pontas de pontes, túneis e viadutos."""
@@ -577,8 +779,8 @@ class Motor:
                     ref = g.interpolate(comprimento(f.c) / 2)
                 if not perto(ref, i1, g1) and perto(ref, i2, g2):
                     cai.add(id(f))
-            for f in self.tira(lambda f: id(f) in cai):
-                self.log[f.camada][f"apoiava-se em feição eliminada ({regra['base']})"] += 1
+            manter = self.manter([f for f in self.fs if id(f) in cai])
+            self.sai(self.tira(lambda f: id(f) in cai and not manter(f)), f"apoiava-se em feição eliminada ({regra['base']})")
 
     # ---------------------------------------------------------------- relevo
     def curvas(self):
@@ -616,8 +818,9 @@ class Motor:
         fs = rede.emenda(fs, self.chave)
         lim = r.m(c["fechada_perimetro_min_mm"])
         pequena = lambda f: f.c[0] == f.c[-1] and comprimento(f.c) < lim and not self.toca_moldura(f)
-        self.sai([f for f in fs if pequena(f)], "curva fechada abaixo do perímetro mínimo")
-        self.fs += [f for f in fs if not pequena(f)]
+        fica, fora = self.volta([f for f in fs if not pequena(f)], [f for f in fs if pequena(f)])
+        self.sai(fora, "curva fechada abaixo do perímetro mínimo")
+        self.fs += fica
 
     def cotados(self):
         r, c = self.r, self.r["pontos_cotados"]
@@ -625,6 +828,7 @@ class Motor:
         cota = lambda f: None if valor(f, c["cota"]) is None else float(valor(f, c["cota"]))
         fica, fora = pontos.pontos_cotados(fs, cota, int(r.m(c["quadricula_mm"])),
                                            r.m(c["distancia_min_mm"]), lambda f: casa(f, c["comprovado"]))
+        fica, fora = self.volta(fica, fora)
         self.sai(fora, "densidade de pontos cotados")
         self.fs += fica
 
@@ -634,12 +838,13 @@ class Motor:
         cobs = r["cobertura"]["agua"] + r["cobertura"]["urbana"] + r["cobertura"]["demais"]
         fica = []
         self.convertidos = Counter()
+        manter = self.manter([f for f in self.fs if f.tipo == "A" and not r.casa(f.camada, cobs)])
         for f in self.fs:
             m = r.minimo(f.camada)
-            if f.tipo != "A" or r.casa(f.camada, cobs) or not m.get("area_min_mm2"):
+            if f.tipo != "A" or r.casa(f.camada, cobs):
                 fica.append(f)
                 continue
-            if area_poligono(f.c) >= m["area_min_mm2"] * r.mm2 or self.toca_moldura(f):
+            if area_poligono(f.c) >= self.minimo(f, "area_min_mm2") * r.mm2 or self.toca_moldura(f) or manter(f):
                 fica.append(f)
                 continue
             if m.get("ponto"):
@@ -650,7 +855,7 @@ class Motor:
                 self.log[f.camada]["área convertida em ponto"] += 1
                 self.log[nova]["recebida de área"] += 1
             else:
-                self.log[f.camada]["área abaixo do mínimo"] += 1
+                self.sai([f], "área abaixo do mínimo")
         self.fs = fica
 
     def so_onde_falta_referencia(self):
@@ -688,7 +893,8 @@ class Motor:
             else:
                 idx.addFeature(len(gs), g.boundingBox())
                 gs.append(g)
-        self.sai(self.tira(lambda f: id(f) in cai), "há outra referência por perto (ET-RDG)")
+        manter = self.manter(cand)
+        self.sai(self.tira(lambda f: id(f) in cai and not manter(f)), "há outra referência por perto (ET-RDG)")
 
     def edificacoes(self):
         r, c = self.r, self.r["edificacoes"]
@@ -713,19 +919,26 @@ class Motor:
                     return True
             return False
         if c["dentro_de_area_edificada"] == "so_nomeadas":
-            cai = {id(f) for f in fs if generica(f) and em_area(f)}
+            manter = self.manter(fs)
+            cai = {id(f) for f in fs if generica(f) and em_area(f) and not manter(f)}
             self.sai([f for f in fs if id(f) in cai], "genérica dentro de área edificada (ET-RDG)")
             fs = [f for f in fs if id(f) not in cai]
         fs, fora = pontos.junta_homonimos(fs, nome, r.m(c["homonimos_mm"]))
+        fica, fora = self.volta(fs, fora)
+        voltou = fica[len(fs):]
         self.sai(fora, "mesmo nome a curta distância")
-        dg, dd = r.m(c["distancia_generica_mm"]), r.m(c["distancia_demais_mm"])
+        dg = lambda f: r.m(self.ap.regra("edificacoes.distancia_generica_mm", f, c["distancia_generica_mm"]))
+        dd = lambda f: r.m(self.ap.regra("edificacoes.distancia_demais_mm", f, c["distancia_demais_mm"]))
         bloq = []
         for f in self.fs:
             if f.tipo == "A" and re.match(r"(edf_|constr_edif)", f.camada):
                 bloq += [(v, 0) for v in f.c[0]]
         gen = {id(f): generica(f) for f in fs}
         fica, fora = pontos.rarefaz(fs, lambda f: 0 if gen[id(f)] else 2 if nome(f) is not None else 1,
-                                    lambda f: dg if gen[id(f)] else dd, bloq)
+                                    lambda f: dg(f) if gen[id(f)] else dd(f), bloq,
+                                    r.m(max(c["distancia_generica_mm"], c["distancia_demais_mm"])))
+        fica, fora = self.volta(fica, fora)
+        fica += voltou
         self.sai(fora, "símbolo sobreposto a outro mais importante")
         self.fs += fica
 
@@ -738,7 +951,9 @@ class Motor:
             grupos[f.camada].append(f)
         for cam, g in grupos.items():
             d = r.m(r.por_camada(c["distancia_mm"], cam) or 0)
-            fica, fora = pontos.rarefaz(g, lambda f: valor(f, "nome") is not None, lambda f: d)
+            fica, fora = pontos.rarefaz(g, lambda f: valor(f, "nome") is not None,
+                                        lambda f: r.m(self.ap.regra("pontos.distancia_mm", f, d / r.mm)), raio=d)
+            fica, fora = self.volta(fica, fora)
             self.sai(fora, "símbolo sobreposto a outro mais importante")
             self.fs += fica
 
@@ -759,10 +974,10 @@ class Motor:
             t = toque.get(f.camada)
             return t is not None and sum(t[v] > 1 for v in (f.c[0], f.c[-1])) >= lig[f.camada]["pontas"]
         fica = []
+        manter = self.manter([f for f in self.fs if f.tipo == "L" and not r.casa(f.camada, redes)])
         for f in self.fs:
-            lim = r.minimo(f.camada).get("comp_min_mm") or 0
-            if f.tipo != "L" or r.casa(f.camada, redes) or comprimento(f.c) >= lim * r.mm \
-                    or self.toca_moldura(f):
+            if f.tipo != "L" or r.casa(f.camada, redes) or comprimento(f.c) >= self.minimo(f, "comp_min_mm") * r.mm \
+                    or self.toca_moldura(f) or manter(f):
                 fica.append(f)
             elif ligada(f):
                 fica.append(f)
@@ -775,7 +990,7 @@ class Motor:
                 self.log[f.camada]["linha convertida em ponto"] += 1
                 self.log[nova]["recebida de linha"] += 1
             else:
-                self.log[f.camada]["linha abaixo do comprimento mínimo"] += 1
+                self.sai([f], "linha abaixo do comprimento mínimo")
         self.fs = fica
 
     # ---------------------------------------------------------------- simplificação
@@ -785,6 +1000,9 @@ class Motor:
         cobs = r["cobertura"]["agua"] + r["cobertura"]["urbana"] + r["cobertura"]["demais"]
         pinos = {f.c for f in self.fs if f.tipo == "P"}
         t = Topologia(pinos, self.na_moldura, r.m(r["gerais"]["deslocamento_max_mm"]))
+        if self.ap.tem_regra("gerais.simplificacao_mm"):
+            t.tol_local = lambda pts: self.ap.regra("gerais.simplificacao_mm", None, None, pts[len(pts) // 2])
+            t.mm = r.mm
         reta = re.compile(r"^(edf|cbge|rod|tra|enc|fer|aer|laz|dut|snb|constr|infra|hdv|lml_area)_")
         for f in self.fs:
             if f.tipo == "P":
@@ -888,9 +1106,11 @@ class Motor:
 
 def generalizar(entradas, saida, destino=50000, origem=25000, arquivo_regras=None, ajustes=None,
                 formato="GPKG", camadas_qgis=None, aviso=print, progresso=lambda p: None,
-                cancelado=lambda: False):
+                cancelado=lambda: False, correcoes=None):
     """Ponto de entrada único, usado pelo plugin, pela linha de comando e pelo agente."""
     t0 = time.time()
+    from . import dirigida
+    from .correcoes import ARQUIVO, ativa, ler
     if (origem, destino) not in PASSAGENS:
         raise ValueError(f"A passagem de 1:{origem} para 1:{destino} não está habilitada nesta versão.")
     regras = Regras(destino, origem, arquivo_regras, ajustes)
@@ -901,7 +1121,11 @@ def generalizar(entradas, saida, destino=50000, origem=25000, arquivo_regras=Non
             dd.ler_camada(vl, folha, nome)
     dd.ler(entradas or [], aviso)
     t_leitura = time.time() - t0
-    m = Motor(dd, regras, aviso, progresso, cancelado)
+    if correcoes is None:         # carta gerada de novo na mesma pasta: o que já foi apontado continua valendo
+        correcoes = ler(saida)
+    if any(map(ativa, correcoes)):
+        aviso(f"Aplicando {sum(map(ativa, correcoes))} correções de {ARQUIVO}")
+    m = Motor(dd, regras, aviso, progresso, cancelado, correcoes)
     m.executa()
     t1 = time.time()
     aviso("Gravando")
@@ -914,6 +1138,8 @@ def generalizar(entradas, saida, destino=50000, origem=25000, arquivo_regras=Non
                      "Conferência": round(time.time() - t2, 1)})
     rel["tempos_s"] = m.tempos
     rel["tempo_total_s"] = round(time.time() - t0, 1)
+    rel["correcoes"] = {str(k): v for k, v in m.ap.feito.items()}
     relatorio.grava(rel, saida)
+    dirigida.registra(m, prod, rel, saida, entradas, camadas_qgis, arquivo_regras, ajustes, formato, correcoes)
     progresso(100)
     return rel

@@ -4,6 +4,7 @@ import os
 import re
 
 from qgis.core import (QgsProcessing, QgsProcessingAlgorithm, QgsProcessingException, QgsProcessingOutputFile,
+                       QgsProcessingOutputNumber,
                        QgsProcessingParameterBoolean, QgsProcessingParameterEnum, QgsProcessingParameterFile,
                        QgsProcessingParameterFolderDestination, QgsProcessingParameterMultipleLayers,
                        QgsProcessingParameterNumber, QgsProject, QgsVectorLayer)
@@ -31,7 +32,9 @@ class Generalizar(QgsProcessingAlgorithm):
                 "ou camadas do projeto. Os dados de entrada nunca são alterados.\n\n"
                 "Equidistância: 0 usa o padrão, 20 m em 1:50.000 e 40 m em 1:100.000.\n\n"
                 "Regras: arquivo JSON opcional só com o que muda em relação a regras/regras_padrao.json.\n\n"
-                "Ao final, leia o relatorio.md da pasta de saída e a camada pendencias.")
+                "Ao final, leia o relatorio.md da pasta de saída e a camada pendencias.\n\n"
+                "Carta reprovada: não generalize de novo. Use \"Corrigir cartas generalizadas\", que muda só o que foi "
+                "apontado. Se gerar de novo na mesma pasta, as correções já feitas são reaplicadas.")
 
     def initAlgorithm(self, config=None):
         pasta = getattr(QgsProcessingParameterFile, "Behavior", QgsProcessingParameterFile).Folder
@@ -109,4 +112,77 @@ class Generalizar(QgsProcessingAlgorithm):
                 if vl.isValid():
                     proj.addMapLayer(vl, False)
                     grupo.addLayer(vl)
+        return {}
+
+
+class Corrigir(QgsProcessingAlgorithm):
+    PASTA, ARQUIVO, ENTRADA, SIMULAR, RELATORIO, MUDANCAS = (
+        "PASTA", "ARQUIVO", "ENTRADA", "SIMULAR", "RELATORIO", "MUDANCAS")
+
+    def name(self):
+        return "corrigir"
+
+    def displayName(self):
+        return "Corrigir cartas generalizadas"
+
+    def createInstance(self):
+        return Corrigir()
+
+    def shortHelpString(self):
+        return ("Aplica em cartas já generalizadas só as correções apontadas. O resto das cartas não é tocado.\n\n"
+                "Pasta das cartas: a pasta de saída da generalização (feita na versão 0.7.0 ou mais nova).\n\n"
+                "Arquivo de correções: o que o agente preparou, em GeoJSON, JSON, GeoPackage ou shapefile. Sem ele, vale o "
+                "correcoes.geojson que está na própria pasta. Para desfazer uma correção, troque ativa para nao no "
+                "correcoes.geojson e rode de novo.\n\n"
+                "Pasta das folhas de origem: só se elas mudaram de lugar depois da generalização.\n\n"
+                "Só simular: diz o que mudaria, sem gravar.\n\n"
+                "Ações: unir, separar, manter, retirar e regra (valor diferente em uma área ou folha). Ao final, leia o "
+                "relatorio_correcoes.md. As mudanças valem para as cartas da pasta; se a 1:100.000 já tinha sido feita a partir "
+                "delas, corrija ou gere a 1:100.000 de novo.")
+
+    def initAlgorithm(self, config=None):
+        pasta = getattr(QgsProcessingParameterFile, "Behavior", QgsProcessingParameterFile).Folder
+        self.addParameter(QgsProcessingParameterFile(self.PASTA, "Pasta das cartas generalizadas", behavior=pasta))
+        self.addParameter(QgsProcessingParameterFile(
+            self.ARQUIVO, "Arquivo de correções (vazio = correcoes.geojson da pasta)", optional=True,
+            fileFilter="Correções (*.geojson *.json *.gpkg *.shp)"))
+        self.addParameter(QgsProcessingParameterFile(self.ENTRADA, "Pasta das folhas de origem, se mudou de lugar",
+                                                     behavior=pasta, optional=True))
+        self.addParameter(QgsProcessingParameterBoolean(self.SIMULAR, "Só simular, sem gravar", defaultValue=False))
+        self.addOutput(QgsProcessingOutputFile(self.RELATORIO, "Relatório das correções"))
+        self.addOutput(QgsProcessingOutputNumber(self.MUDANCAS, "Feições que mudaram"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        from .nucleo.dirigida import corrigir
+        from .nucleo.motor import Cancelado
+        self._pasta = None
+        pasta = self.parameterAsString(parameters, self.PASTA, context)
+        try:
+            r = corrigir(pasta, self.parameterAsString(parameters, self.ARQUIVO, context) or None, None, (),
+                         self.parameterAsString(parameters, self.ENTRADA, context) or None,
+                         self.parameterAsBool(parameters, self.SIMULAR, context),
+                         feedback.pushInfo, feedback.setProgress, feedback.isCanceled)
+        except Cancelado:
+            return {}
+        except ValueError as e:
+            raise QgsProcessingException(str(e))
+        for c in r["correcoes"]:
+            feedback.pushInfo(f"{c['id']}. {c['acao']} {c.get('classe') or c.get('parametro') or ''}: "
+                              f"{c.get('situacao', '')}. {c.get('resultado') or ''}")
+        for k, v in r["cartas"].items():
+            feedback.pushInfo(f"{k}: saíram {v['sairam']} e entraram {v['entraram']} feições")
+        for a in r["alertas"]:
+            feedback.reportError(a)
+        if not r["simulacao"]:
+            self._pasta = pasta
+        return {self.RELATORIO: os.path.join(pasta, "relatorio_correcoes.md"), self.MUDANCAS: r["mudancas"]}
+
+    def postProcessAlgorithm(self, context, feedback):
+        """Redesenha as camadas dessas cartas que já estavam abertas."""
+        if getattr(self, "_pasta", None):
+            raiz = os.path.normcase(os.path.abspath(self._pasta))
+            for vl in (context.project() or QgsProject.instance()).mapLayers().values():
+                if os.path.normcase(os.path.abspath(vl.source().split("|")[0])).startswith(raiz + os.sep):
+                    vl.dataProvider().reloadData()
+                    vl.triggerRepaint()
         return {}

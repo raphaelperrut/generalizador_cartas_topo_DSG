@@ -224,6 +224,7 @@ __marimo__/
 
 # Dados cartográficos e resultados: não entram no repositório
 *.gpkg
+*.geojson
 *.gpkg-shm
 *.gpkg-wal
 *.shp
