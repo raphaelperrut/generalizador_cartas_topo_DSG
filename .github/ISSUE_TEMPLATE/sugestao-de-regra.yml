@@ -1,0 +1,47 @@
+name: Sugestão de melhoria
+description: Sugira uma mudança de regra a partir do texto gerado pelo agente, ou descreva um problema na generalização.
+title: "[Sugestão] "
+labels: ["sugestao-regra"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este repositório é **público**: qualquer pessoa pode ler o que for enviado aqui.
+        Envie só texto, uma sugestão por formulário. Não envie arquivos, coordenadas, vetores nem imagens das cartas.
+  - type: textarea
+    id: relatorio
+    attributes:
+      label: Texto da sugestão
+      description: Cole aqui, inteiro, o texto de sugestão gerado pelo agente (a partir da versão 0.7.0). Sem o agente, siga o modelo que aparece no campo. No título, no alto da página, escreva o resumo.
+      placeholder: |
+        Resumo: casas demais em área rural
+        Versão do generalizador: 0.7.0
+        Passagem de escala: 1:25.000 para 1:50.000
+        Classe EDGV: edf_edificacao_p
+        O que acontece hoje: casas isoladas ficam muito próximas entre si
+        O que deveria acontecer: menos casas, mantendo o padrão de ocupação
+        Regra e valor atual: edificacoes.distancia_generica_mm = 1.6
+        Valor sugerido: 2.0
+        Correções e cartas: 340 correções em 5 cartas
+        Efeito medido: opcional
+        Norma ou motivo: opcional
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: observacoes
+    attributes:
+      label: Observações
+      description: Opcional. O que mais ajuda a entender o caso, como o tipo de terreno ou por que a regra atual não serve.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmacao
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: O texto não tem coordenadas, dados das cartas, nomes de pessoas nem informação de acesso restrito.
+          required: true
+        - label: Sei que a sugestão ficará pública.
+          required: true

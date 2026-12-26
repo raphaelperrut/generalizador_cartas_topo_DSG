@@ -88,6 +88,16 @@ Linhas e áreas que tocam a moldura da folha são mantidas mesmo abaixo do míni
 
 O método de cada etapa e suas falhas conhecidas estão em [`docs/algoritmos.md`](docs/algoritmos.md).
 
+## Sugerir uma melhoria
+
+Se o mesmo problema se repete em várias cartas, a regra padrão pode mudar para todos. Em vez de cada um manter uma versão diferente do plugin, envie a sugestão:
+
+1. Abra o [formulário de sugestão](https://github.com/raphaelperrut/generalizador_cartas_topo_DSG/issues/new?template=sugestao-de-regra.yml). É preciso ter uma conta no GitHub.
+2. Escreva um resumo no título e cole o texto de sugestão gerado pelo agente (a partir da versão 0.7.0). Sem ele, preencha o modelo que aparece no campo.
+3. Confira se não há coordenadas, dados das cartas nem informação de acesso restrito, porque o repositório é público, e envie.
+
+O formulário recebe só texto, sem arquivos. Nada do que é enviado altera o código: as sugestões são lidas pelo responsável pelo projeto, e as aceitas entram em uma versão nova do plugin e do agente.
+
 ## Limites
 
 - Não desloca símbolos que se sobrepõem; isso fica para a edição da carta.
