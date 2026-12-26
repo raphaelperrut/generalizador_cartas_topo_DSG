@@ -8,7 +8,7 @@ import math
 
 from qgis.core import QgsGeometry, QgsGeometryParameters, QgsRectangle, QgsSpatialIndex
 
-from .base import (Feicao, Grade, M, area2, area_poligono, geom, geom_de, limpa_anel, partes)
+from .base import (Feicao, Grade, M, area2, area_poligono, geom, geom_de, limpa_anel, partes, valor, vazio)
 
 INF = float("inf")
 
@@ -194,6 +194,10 @@ def desvira(feicoes, area_max=1.0):
     return [f for i, f in enumerate(feicoes) if i not in fora]
 
 
+def _ignorado(v):
+    return vazio(v) or str(v).lower().startswith("desconhecid")
+
+
 class Fusao:
     """União de polígonos vizinhos por aresta compartilhada."""
 
@@ -231,8 +235,8 @@ class Fusao:
         self.f[j].origem = tuple(dict.fromkeys(self.f[j].origem + self.f[i].origem))
 
     def iguais(self, chave):
-        """Funde vizinhos com a mesma chave. Devolve o número de fusões."""
-        n = 0
+        """Funde vizinhos com a mesma chave; valem os atributos do maior. Devolve os que foram fundidos."""
+        feitos = []
         ks = [chave(f) for f in self.f]
         for i in range(len(self.f)):
             if self.pai[i] != i or ks[i] is None:
@@ -241,9 +245,17 @@ class Fusao:
                 j = next((j for j in self.viz[i] if ks[j] == ks[i]), None)
                 if j is None:
                     break
+                fi, fj = self.f[i], self.f[j]
+                a, b = (fj, fi) if self.area[j] > self.area[i] else (fi, fj)
+                atr = dict(a.atr)
+                if valor(a, "nome") == valor(b, "nome"):     # o mesmo rio: aproveita o que só um dos dois informa
+                    for k, v in b.atr.items():
+                        if _ignorado(atr.get(k)) and not _ignorado(v):
+                            atr[k] = v
+                fi.atr = atr
                 self.une(j, i)
-                n += 1
-        return n
+                feitos.append(fj)
+        return feitos
 
     def elimina(self, minimo, afinidade):
         """Absorve no vizinho, do menor para o maior, os polígonos abaixo de minimo(f) m².

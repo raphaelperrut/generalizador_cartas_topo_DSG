@@ -15,7 +15,7 @@ from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.5.4"
+VERSAO = "0.6.0"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -60,6 +60,15 @@ class Motor:
 
     def chave(self, f):
         return (f.camada,) + chave_atributos(f, self.ign)
+
+    def chave_vizinha(self, f):
+        """Polígonos vizinhos de cobertura com a mesma chave viram um só."""
+        for u in self.r["cobertura"]["uniao_vizinhas"]:
+            if self.r.casa(f.camada, u["camadas"]):
+                if "separa" in u:
+                    return (f.camada,) + tuple(str(valor(f, c)) for c in u["separa"])
+                return (f.camada,) + chave_atributos(f, self.ign | set(u["ignora"]))
+        return self.chave(f)
 
     # ---------------------------------------------------------------- preparação
     def prepara(self):
@@ -195,7 +204,7 @@ class Motor:
             elif t == "A" and not self.r.casa(cam, cobs):
                 self._costura_divisa(fs)
                 fu = cob.Fusao(fs)
-                self.log[cam]["emendada entre folhas"] += fu.iguais(self.chave)
+                self.log[cam]["emendada entre folhas"] += len(fu.iguais(self.chave))
                 novo += fu.resultado()
             else:
                 novo += fs
@@ -248,7 +257,8 @@ class Motor:
                    for v in (f.c[0], f.c[-1])]
         soltas0 = cob.costura(fs, self.na_moldura, extras=margens)
         fu = cob.Fusao(fs)
-        fu.iguais(self.chave)
+        for f in fu.iguais(self.chave_vizinha):
+            self.log[f.camada]["unida à vizinha da mesma classe"] += 1
         fs = fu.resultado()
         antes = Counter(f.camada for f in fs)
         # rios estreitos passam a ser só linha
@@ -271,7 +281,7 @@ class Motor:
         fs, ganho = cob.fecha_vazios(fs, urb, lambda f: agua(f) or pequena(f), d, self.chave)
         soltas = cob.costura(fs, self.na_moldura)
         fu = cob.Fusao(fs)
-        fu.iguais(lambda f: None if f.camada is None else self.chave(f))
+        fu.iguais(lambda f: None if f.camada is None else self.chave_vizinha(f))
         af = c["afinidade"]
         grupo = {n: i for i, g in enumerate(af["grupos"]) for n in g}
 
@@ -313,7 +323,7 @@ class Motor:
             for i, j, a in fora:
                 if fu.f[i].camada:
                     self.log[fu.f[i].camada]["área absorvida pelo vizinho (abaixo do mínimo)"] += 1
-            fu.iguais(lambda f: None if f.camada is None else self.chave(f))
+            fu.iguais(lambda f: None if f.camada is None else self.chave_vizinha(f))
             fs = cob.desvira(fu.resultado())
             if not fora:
                 break
