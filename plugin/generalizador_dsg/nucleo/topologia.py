@@ -136,6 +136,7 @@ class Topologia:
         self.desvio_max = desvio_max * M
         self.fixo = fixo or (lambda v: False)
         self.cadeias = []
+        self.tol_local = None       # função(arco) -> tolerância em mm na carta, ou None
 
     def adiciona(self, pts, alg, tol_m, grupo, volta):
         """volta(novos_pts) recebe o resultado."""
@@ -190,6 +191,11 @@ class Topologia:
                     lst.append(arco(pts[ini:i + 1], alg, tol, grupo))
                     ini = i
             montagem.append((lst, volta))
+
+        for a in arcos if self.tol_local else ():
+            v = self.tol_local(a[0])
+            if v is not None and a[2] > 0:
+                a[2] = v * self.mm * M
 
         def calcula(a):
             pts, alg, tol, _, nivel, _ = a

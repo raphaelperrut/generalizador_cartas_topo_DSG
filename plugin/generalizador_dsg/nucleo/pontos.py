@@ -2,16 +2,18 @@
 from .base import Grade, M
 
 
-def rarefaz(pontos, prioridade, dist, bloqueios=()):
+def rarefaz(pontos, prioridade, dist, bloqueios=(), raio=None):
     """Mantém os mais importantes e descarta quem fica a menos de dist(f) metros de um mantido.
 
+    raio: vizinhança em que se mede a densidade; por padrão, a maior distância.
     bloqueios: [(ponto mm, raio m)] já ocupados por outros símbolos.
     Entre pontos de mesma prioridade, entram antes os de vizinhança mais densa, o que
     preserva o desenho dos agrupamentos em vez de esvaziar o centro deles.
     """
     if not pontos:
         return [], []
-    dmax = max(dist(f) for f in pontos) or 1
+    # não depende das distâncias locais: mudar a regra em um canto não reordena o resto da carta
+    dmax = raio or max(dist(f) for f in pontos) or 1
     todos = Grade(dmax * M)
     for f in pontos:
         todos.poe(f.c, 1)

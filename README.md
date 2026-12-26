@@ -2,7 +2,7 @@
 
 Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0 e, em teste, 1:100.000 a partir das 1:50.000. Funciona como plugin do QGIS ou operado por um agente de IA. Trabalha só com vetores e nunca altera os dados de entrada.
 
-> **Protótipo, versão 0.6.0.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
+> **Protótipo, versão 0.7.0.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
 
 | Passagem | Situação |
 |---|---|
@@ -32,9 +32,22 @@ O motor usa apenas o Python que vem com o QGIS. Não há mais nada a instalar.
 
 Cada folha 1:50.000 precisa das quatro folhas 1:25.000 que a compõem (NO, NE, SO, SE). Cada 1:100.000 precisa das quatro 1:50.000.
 
+## Corrigir uma carta reprovada
+
+Se uma carta gerada saiu com problemas, não é preciso refazer o lote nem mudar a regra geral. A correção dirigida muda só o que foi apontado e deixa o resto igual, inclusive os ajustes que você já fez à mão.
+
+1. Diga ao agente o que está errado e dê a ele a pasta de saída da generalização. Por exemplo: "os dois pedaços deste lago deviam ser um só" ou "esta rua devia ficar".
+2. O agente localiza as feições, inclusive as que saíram, e grava as correções em `correcoes.geojson`, na mesma pasta.
+3. No QGIS, abra **Vetor > Generalizador DSG > Corrigir cartas generalizadas** e escolha a pasta das cartas. Se o agente estiver no computador que tem o QGIS, ele mesmo pode aplicar.
+4. Leia `relatorio_correcoes.md`, que mostra o que cada correção fez e quais cartas não mudaram.
+
+As correções possíveis são unir, separar, manter, retirar e usar outro valor de uma regra em uma área ou folha. Sem o agente, desenhe os pontos ou áreas em GeoPackage ou shapefile, com as colunas `acao`, `classe`, `parametro`, `valor`, `folha` e `pedido`.
+
+A correção só funciona em cartas geradas a partir da versão 0.7.0, e as folhas de origem precisam continuar disponíveis.
+
 ## Agente de IA
 
-O agente roda o motor, lê o relatório, ajusta as regras quando você pede e explica o resultado. Ele não desenha nem apaga feições: toda a geometria vem do motor.
+O agente roda o motor, lê o relatório, aponta as correções que você pedir, ajusta as regras e explica o resultado. Ele não desenha nem apaga feições: toda a geometria vem do motor.
 
 Baixe `agente_generalizar-cartas-dsg.zip` na [versão mais recente](https://github.com/raphaelperrut/generalizador_cartas_topo_DSG/releases/latest). Ele reúne as instruções e o motor. Depois:
 
@@ -44,6 +57,8 @@ Baixe `agente_generalizar-cartas-dsg.zip` na [versão mais recente](https://gith
 O agente precisa trabalhar no computador que tem o QGIS e as folhas. Exemplo de pedido:
 
 > Generalize as folhas de D:\folhas25k para 1:50.000 e me diga o que preciso revisar.
+
+Quando o mesmo problema se repete, o agente oferece um texto de sugestão de mudança da regra, sem dados da carta, para você enviar em particular ao responsável pelo generalizador. Ele não muda a regra padrão na sua máquina, para que todos continuem com a mesma versão.
 
 ## Linha de comando
 
@@ -69,6 +84,8 @@ python3 plugin/generalizador_dsg/linha_de_comando.py --entrada folhas25k --saida
 | `--formato` | `GPKG` ou `SHP` | `GPKG` |
 
 Para 1:100.000, use `--origem 50000 --escala 100000`.
+
+Para a correção dirigida, os comandos são `consultar`, `registrar`, `corrigir` e `sugerir`, seguidos da pasta de saída da generalização. Acrescente `--help` a cada um para ver as opções.
 
 ## Regras
 

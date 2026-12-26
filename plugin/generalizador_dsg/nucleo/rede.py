@@ -116,7 +116,7 @@ def reune(linhas, chave):
 
 
 def poda_drenagem(linhas, comp_min, dentro_agua, na_moldura, tem_nome, protegido):
-    """Elimina afluentes de cabeceira com menos de comp_min metros fora d'água.
+    """Elimina afluentes de cabeceira com menos de comp_min(f) metros fora d'água.
 
     Em cada confluência o curso mais longo a montante (ou o de mesmo nome) segue como
     principal, na ordenação de Horton; os outros terminam ali. O corte vale para o curso
@@ -162,7 +162,7 @@ def poda_drenagem(linhas, comp_min, dentro_agua, na_moldura, tem_nome, protegido
     fica, some = [], []
     for i, f in enumerate(linhas):
         s = stroke[i]
-        if s is None or s in intoc or total[s] >= comp_min:
+        if s is None or s in intoc or total[s] >= comp_min(linhas[s]):
             fica.append(f)
         else:
             some.append(f)
@@ -311,7 +311,7 @@ def colapsa_rotatorias(linhas, area_max, preserva=lambda f: False):
 
 
 def rarefaz_malha(linhas, area_min, larg_min, peso, protege, intocavel=lambda f: False):
-    """Remove vias até toda quadra ter área e largura representáveis.
+    """Remove vias até toda quadra ter área e largura representáveis (area_min e larg_min: funções da via).
 
     Largura média da quadra = 2 x área / perímetro. Sai sempre a via menos importante do
     contorno (classe e, depois, comprimento do alinhamento). Como a via removida separa
@@ -329,9 +329,14 @@ def rarefaz_malha(linhas, area_min, larg_min, peso, protege, intocavel=lambda f:
             k = pai[k]
         return k
 
+    # os mínimos podem variar com o lugar: vale o do lado mais exigente da quadra original
+    amin, lmin = [area_min(f) for f in linhas], [larg_min(f) for f in linhas]
+    amin = [max((amin[e] for e in es), default=0) for es in fc.arestas] if len(set(amin)) > 1 else amin[:1] * len(fc.area)
+    lmin = [max((lmin[e] for e in es), default=0) for es in fc.arestas] if len(set(lmin)) > 1 else lmin[:1] * len(fc.area)
+
     def ruim(k):
         a = fc.area[k]
-        return 0 < a and (a < area_min or (fc.per[k] > 0 and 2 * a / fc.per[k] < larg_min))
+        return 0 < a and (a < amin[k] or (fc.per[k] > 0 and 2 * a / fc.per[k] < lmin[k]))
 
     h = [(fc.area[k], k) for k in range(len(fc.area)) if ruim(k)]
     heapq.heapify(h)
@@ -351,7 +356,7 @@ def rarefaz_malha(linhas, area_min, larg_min, peso, protege, intocavel=lambda f:
         if not cand:
             continue
         e = min(cand, key=lambda i: imp[i])
-        estreita = 2 * a / fc.per[k] < larg_min if fc.per[k] else False
+        estreita = 2 * a / fc.per[k] < lmin[k] if fc.per[k] else False
         if protege(linhas[e]) and not (estreita and len(cand) > 1):
             travadas += 1
             continue

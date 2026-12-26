@@ -84,10 +84,11 @@ def _abaixo_minimo(fs, folha, m):
     cnt, na_borda = Counter(), Counter()
     # a simplificação pode ter afastado um pouco da moldura quem chegava nela
     folga = int(r.m(r["gerais"]["deslocamento_max_mm"]) * 1000)
+    pedidas = {**m.ap.acha("manter", fs), **m.ap.acha("separar", fs)}       # abaixo do mínimo a pedido
     for f in fs:
-        if f.tipo != "A":
+        if f.tipo != "A" or id(f) in pedidas:
             continue
-        lim = (r.minimo(f.camada).get("area_min_mm2") or 0) * r.mm2
+        lim = m.minimo(f, "area_min_mm2") * r.mm2
         # folga de 5% para a variação de área que a simplificação causa
         if area_poligono(f.c) < lim * .95:
             (na_borda if m.toca_moldura(f, folga) or any(borda(v) for v in f.c[0]) else cnt)[f.camada] += 1
@@ -200,6 +201,7 @@ def gera(m, prod, pasta):
         w.writerow(["folha", "camada", "feicoes_25k" if r.origem == 25000 else "feicoes_origem", "feicoes_destino"])
         w.writerows(linhas)
     _pendencias(m, pasta)
+    _retiradas(m, pasta)
     return rel
 
 
@@ -216,6 +218,18 @@ def _pendencias(m, pasta):
     grava_camada(os.path.join(pasta, "pendencias.gpkg"), "pendencias_p", cs,
                  [Feicao("pendencias_p", {"tipo": t, "descricao": d}, "P", p) for t, d, p in m.pend],
                  m.proj, "P", m.dd.crs, novo=True)
+
+
+def _retiradas(m, pasta):
+    """Um ponto por feição que saiu, com o motivo. O agente consulta esta camada para apontar o que deve voltar."""
+    from .dados import grava_camada
+    from qgis.core import QgsField, QgsFields
+    from qgis.PyQt.QtCore import QVariant
+    cs = QgsFields()
+    for n, tam in (("classe", 60), ("nome", 120), ("motivo", 120)):
+        cs.append(QgsField(n, QVariant.String, "", tam))
+    cs.append(QgsField("medida", QVariant.Double))
+    grava_camada(os.path.join(pasta, "retiradas.gpkg"), "retiradas_p", cs, m.retiradas, m.proj, "P", m.dd.crs, novo=True)
 
 
 def grava(rel, pasta):

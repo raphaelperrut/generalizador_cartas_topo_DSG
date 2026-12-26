@@ -12,7 +12,7 @@ from .provedor import Provedor
 
 class PluginGeneralizador:
     def __init__(self, iface):
-        self.iface, self.provedor, self.acao = iface, None, None
+        self.iface, self.provedor, self.acoes = iface, None, []
 
     def initProcessing(self):
         self.provedor = Provedor()
@@ -20,16 +20,18 @@ class PluginGeneralizador:
 
     def initGui(self):
         self.initProcessing()
-        self.acao = QAction(QIcon(self.provedor.caminho_icone()), "Generalizar cartas...", self.iface.mainWindow())
-        self.acao.triggered.connect(self.abrir)
-        self.iface.addPluginToVectorMenu("Generalizador DSG", self.acao)
+        for texto, alg in (("Generalizar cartas...", "generalizar"), ("Corrigir cartas generalizadas...", "corrigir")):
+            a = QAction(QIcon(self.provedor.caminho_icone()), texto, self.iface.mainWindow())
+            a.triggered.connect(lambda _=False, alg=alg: self.abrir(alg))
+            self.iface.addPluginToVectorMenu("Generalizador DSG", a)
+            self.acoes.append(a)
 
-    def abrir(self):
+    def abrir(self, alg):
         from qgis import processing
-        processing.execAlgorithmDialog("generalizador_dsg:generalizar")
+        processing.execAlgorithmDialog("generalizador_dsg:" + alg)
 
     def unload(self):
-        if self.acao:
-            self.iface.removePluginVectorMenu("Generalizador DSG", self.acao)
+        for a in self.acoes:
+            self.iface.removePluginVectorMenu("Generalizador DSG", a)
         if self.provedor:
             QgsApplication.processingRegistry().removeProvider(self.provedor)
