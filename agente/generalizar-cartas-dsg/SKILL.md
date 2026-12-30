@@ -37,6 +37,9 @@ Leia `relatorio.json` na pasta de saída:
 
 1. `alertas`: explique cada um. "Arcos se cruzam mesmo na geometria original" e "linhas que não se encontram" são
    erros dos dados de origem, marcados em `pendencias.gpkg`; peça a correção na 25k.
+   "Só chegam ou só saem trechos de drenagem" e "partiu redes de drenagem" indicam rio digitalizado contra a corrente:
+   mostre os pontos de `pendencias.gpkg` e peça a correção na origem, porque a poda pode ter tirado o que não devia.
+   "O campo X falta em N folhas": o campo ficou vazio nelas e pode ter mudado a escolha das vias; confirme com a pessoa.
 2. `folhas.*.geometrias_invalidas`, `cobertura.arestas_sem_vizinho` e `cobertura.diferenca_area_m2` devem ser 0.
    Se não forem, é falha do motor: relate com a folha e a classe, não esconda.
 3. `folhas.*.parte_com_dados` menor que 1: faltou folha de origem. Avise.
@@ -47,6 +50,7 @@ Leia `relatorio.json` na pasta de saída:
 
 Linha ou área que toca a moldura fica mesmo abaixo do mínimo, porque continua na carta vizinha
 (`gerais.manter_na_moldura`). O relatório conta esses casos em `abaixo_do_minimo_cortadas_pela_moldura`: não são erro.
+Também não é erro o que está em `abaixo_do_minimo_em_ilha`: a vegetação de uma ilha que fica na carta é mantida.
 
 ## Corrigir cartas reprovadas
 
@@ -93,6 +97,11 @@ nos outros casos, `python3 generalizador_dsg/linha_de_comando.py consultar ...`.
    "sem efeito" ou "não aplicada" não é sucesso: diga por quê e proponha outro caminho. Diga em que folha mudou, quantas
    feições e que as demais cartas ficaram iguais. Se a mudança toca o limite externo do lote, avise para conferir a vizinha.
 
+Se `corrigir` recusar com "deixaria buraco" ou "deixaria sobreposição", nada foi gravado: é falha do programa. Conte à
+pessoa e proponha rodar a generalização de novo na mesma pasta, que reaplica as correções. Faça o mesmo se um alerta disser
+que a carta já tinha buraco ou sobreposição (cartas corrigidas na 0.7.0 podem ter esse defeito). Antes, avise que os
+ajustes feitos à mão se perdem e espere o sim.
+
 Vale tudo ou nada: se uma correção da lista estiver errada, nenhuma é gravada. `corrigir PASTA --desfazer 3` desfaz a de
 número 3. As correções ficam no `correcoes.geojson` (abre no QGIS) e são reaplicadas se a carta for gerada de novo na mesma
 pasta. Ajuste feito à mão fora do lugar corrigido é preservado; se a correção cair em cima dele, o motor recusa e avisa.
@@ -132,7 +141,10 @@ as contagens das duas rodadas.
 | Pontos cotados | `pontos_cotados.distancia_min_mm` | maior tira mais |
 | Linhas muito ou pouco simplificadas | `gerais.simplificacao_mm` | maior simplifica mais |
 | Manchas urbanas separadas | `cobertura.urbana_fechamento_mm` | maior une mais |
+| Vegetação de ilha | `cobertura.ilhas` | lista vazia deixa a água absorver |
 | Uma classe não deve sair, ou deve | `minimos.<classe>.escalas`, `eliminar_camadas` | veja as regras |
+
+Nome de regra que não existe é recusado, com a sugestão do nome certo: corrija o arquivo, não contorne.
 
 Valores próprios de uma escala ficam em `por_escala` no arquivo de regras; o ajuste do usuário prevalece sobre eles.
 

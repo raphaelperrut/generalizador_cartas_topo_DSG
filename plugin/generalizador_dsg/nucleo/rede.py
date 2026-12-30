@@ -141,7 +141,7 @@ def poda_drenagem(linhas, comp_min, dentro_agua, na_moldura, tem_nome, protegido
         mont = chega.get(ini, [])
         saem = sai.get(ini, [])
         # numa bifurcação só um defluente herda o curso; os demais são braços, e ficam
-        herda = max(saem, key=lambda j: (tem_nome(linhas[j]), comp[j], j)) if saem else i
+        herda = max(saem, key=lambda j: (bool(tem_nome(linhas[j])), comp[j], j)) if saem else i
         if mont and herda == i:
             nome = tem_nome(linhas[i])
             p = max(mont, key=lambda j: (bool(nome) and tem_nome(linhas[j]) == nome, acum[j], j))
@@ -177,6 +177,26 @@ def poda_drenagem(linhas, comp_min, dentro_agua, na_moldura, tem_nome, protegido
         fica += volta
         some = [f for f in some if id(f) not in ids]
     return fica, some, sum(1 for s in stroke if s is None)
+
+
+def sentido_suspeito(linhas, ignora=lambda v: False):
+    """Nós internos em que só chegam ou só saem trechos: algum deles foi digitalizado contra a corrente."""
+    return [no for no, inc in incidencia(linhas).items()
+            if len(inc) > 1 and len({p for _, p in inc}) == 1 and len({i for i, _ in inc}) > 1 and not ignora(no)]
+
+
+def partidas(antes, depois):
+    """Redes que a poda dividiu: [(ponta de um pedaço solto, em quantos pedaços a rede ficou)]."""
+    rede = {v: k for k, ids in enumerate(componentes(antes)) for i in ids for v in (antes[i].c[0], antes[i].c[-1])}
+    ped = {}
+    for ids in componentes(depois):
+        ped.setdefault(rede[depois[ids[0]].c[0]], []).append(ids)
+    r = []
+    for ps in ped.values():
+        if len(ps) > 1:
+            menor = min(ps, key=lambda ids: sum(comprimento(depois[i].c) for i in ids))
+            r.append((depois[menor[0]].c[0], len(ps)))
+    return r
 
 
 def nome_ou_obra(f, tem_nome, protegido):

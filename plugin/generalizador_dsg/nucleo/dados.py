@@ -65,6 +65,7 @@ class Dados:
         self.campos = {}     # camada -> QgsFields
         self.nomes = {}      # camada -> nome original
         self.brutas = []     # (camada, atributos, QgsGeometry em graus, origem)
+        self.lidas = {}      # camada -> {folha: campos que ela traz}
         self.caixas = {}     # folha -> [xmin, ymin, xmax, ymax]
         self.crs = QgsCoordinateReferenceSystem("EPSG:4674")
 
@@ -76,7 +77,13 @@ class Dados:
         if cam not in self.campos:
             self.campos[cam] = QgsFields(vl.fields())
             self.nomes[cam] = nome
-        conhecidos = {c.name() for c in self.campos[cam]}
+        # o esquema é a união dos esquemas das folhas: campo que falta em uma fica vazio nela
+        conhecidos = {c.name().lower(): c.name() for c in self.campos[cam]}
+        for c in vl.fields():
+            if c.name().lower() not in conhecidos:
+                self.campos[cam].append(c)
+                conhecidos[c.name().lower()] = c.name()
+        self.lidas.setdefault(cam, {}).setdefault(folha, set()).update(c.name().lower() for c in vl.fields())
         tr = None
         if vl.crs().isValid() and vl.crs() != self.crs:
             tr = QgsCoordinateTransform(vl.crs(), self.crs, QgsCoordinateTransformContext())
@@ -88,7 +95,7 @@ class Dados:
                 continue
             if tr:
                 g.transform(tr)
-            atr = {k: v for k, v in zip(nomes, ft.attributes()) if k in conhecidos}
+            atr = {conhecidos[k.lower()]: v for k, v in zip(nomes, ft.attributes())}
             self.brutas.append((cam, atr, g, f"{folha}:{nome}:{ft.id()}"))
             b = g.boundingBox()
             c = self.caixas.setdefault(folha, [999, 999, -999, -999])
@@ -105,6 +112,16 @@ class Dados:
                 continue
             self.ler_camada(vl, folha, nome)
 
+    def campos_que_faltam(self):
+        """[(camada, campo, folhas sem ele)] quando as folhas trazem esquemas diferentes."""
+        r = []
+        for cam, fo in self.lidas.items():
+            for c in self.campos[cam]:
+                sem = [os.path.basename(k.rstrip("/\\")) for k, cs in fo.items() if c.name().lower() not in cs]
+                if sem and c.name().lower() not in ("id", "fid", "ogc_fid"):
+                    r.append((self.nomes[cam], c.name(), sorted(sem)))
+        return r
+
     def feicoes(self, proj):
         """Converte para coordenadas inteiras. Devolve (feições, quantas geometrias corrigidas)."""
         r, corr = [], 0
@@ -112,7 +129,9 @@ class Dados:
         def ll(pts):
             return sem_repetidos([proj.ida(p.x(), p.y()) for p in pts])
 
+        vazios = {cam: dict.fromkeys(c.name() for c in cs) for cam, cs in self.campos.items()}
         for cam, atr, g, orig in self.brutas:
+            atr = {**vazios[cam], **atr}
             t = cam[-1].upper()
             if t == "A" and not g.isGeosValid():
                 g = g.makeValid()
