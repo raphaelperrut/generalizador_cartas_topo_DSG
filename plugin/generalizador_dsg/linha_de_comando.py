@@ -96,8 +96,12 @@ def main():
     a = p.parse_args()
     app = _qgis()
     from generalizador_dsg.nucleo.motor import generalizar
-    r = generalizar(a.entrada, a.saida, a.escala, a.origem, a.regras, formato=a.formato,
-                    aviso=lambda t: print(t, flush=True))
+    try:
+        r = generalizar(a.entrada, a.saida, a.escala, a.origem, a.regras, formato=a.formato,
+                        aviso=lambda t: print(t, flush=True))
+    except ValueError as e:         # pedido que não dá para atender; a mensagem é para a pessoa
+        print(f"ERRO: {e}", file=sys.stderr, flush=True)
+        os._exit(1)
     print(json.dumps({"totais": r["totais"], "tempo_total_s": r["tempo_total_s"], "alertas": r["alertas"],
                       "relatorio": os.path.join(a.saida, "relatorio.md")}, ensure_ascii=False, indent=1))
     app.exitQgis()

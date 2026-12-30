@@ -4,10 +4,12 @@ O motor roda de novo em memória com as correções e o resultado é comparado, 
 gravado antes. Só entram nas cartas as mudanças ligadas aos lugares apontados; todo o resto do arquivo não é tocado,
 inclusive ajustes feitos à mão pelo operador.
 """
+import fnmatch
 import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import tempfile
 from collections import Counter, defaultdict
@@ -20,6 +22,7 @@ from . import folhas
 
 CEL = 100.0             # m: mudanças a menos disso umas das outras são tratadas juntas
 ALCANCE_MM = 10         # mm na carta: até onde uma mudança ainda é efeito da correção
+FOLGA_M2 = 100          # variação aceita na soma das áreas da cobertura
 FORA = {"id", "fid", "ogc_fid"}
 
 
@@ -233,8 +236,8 @@ def _grupos(saem, entram, plano):
         return i
     dono, cels, pts = {}, [], []
     for i, (_, (rot, (cam, _, _, segs))) in enumerate(tudo):
-        mud = [s for s in segs if cont[rot, cam, s]] or [segs[0], segs[-1]]     # só mudou de divisão: valem as pontas
-        cs = _celulas(mud, plano)
+        mud = [s for s in segs if cont[rot, cam, s]]
+        cs = _celulas(mud or [segs[0], segs[-1]], plano)        # só mudou de divisão: valem as pontas
         pts.append({((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in mud})
         cels.append(cs)
         for x, y in cs:
@@ -242,6 +245,14 @@ def _grupos(saem, entram, plano):
                 if v in dono:
                     pai[raiz(i)] = raiz(dono[v])
             dono[x, y] = i
+    # Polígono que sai e polígono que entra com lado comum são a mesma mancha modificada e vão sempre juntos. A que só ganhou
+    # ou perdeu um furo não tem lado próprio alterado: sem isto, metade da troca ficava de fora.
+    par = {}
+    for i, (_, (rot, (cam, _, _, segs))) in enumerate(tudo):
+        for s in segs if cam[-1:].lower() == "a" else ():
+            if (rot, cam, s) in par:
+                pai[raiz(i)] = raiz(par[rot, cam, s])
+            par[rot, cam, s] = i
     r = defaultdict(lambda: {"sai": [], "entra": [], "cel": set(), "pts": set()})
     for i, (lado, f) in enumerate(tudo):
         g = r[raiz(i)]
@@ -278,9 +289,22 @@ def _zona(c, ger, plano):
 
 
 # ---------------------------------------------------------------- gravação
-def _troca(destino, fonte, saem, entram):
+def _area_cobertura(ds, ger, plano):
+    """Soma das áreas da cobertura do solo, em m². Só muda se surgir buraco ou sobreposição."""
+    c, total = ger["valores"]["cobertura"], 0.0
+    padroes = c["agua"] + c["urbana"] + c["demais"]
+    for k in range(ds.GetLayerCount()):
+        lyr = ds.GetLayer(k)
+        if any(fnmatch.fnmatchcase(re.sub("^edgv_", "", lyr.GetName().lower()), p) for p in padroes):
+            lyr.ResetReading()
+            total += sum(f.GetGeometryRef().GetArea() for f in lyr if f.GetGeometryRef() is not None)
+    return total * plano.kx * plano.ky
+
+
+def _troca(destino, fonte, saem, entram, ger, plano):
     """Tira e põe feições em um arquivo, sem tocar nas demais. Em GeoPackage é uma transação: tudo ou nada."""
     ds, novo = _abre(destino, True), _abre(fonte)
+    antes = _area_cobertura(ds, ger, plano)
     transacao = ds.TestCapability(ogr.ODsCTransactions)
     if transacao:
         ds.StartTransaction()
@@ -314,6 +338,12 @@ def _troca(destino, fonte, saem, entram):
                     f.SetField(kid, prox)
                 para.CreateFeature(f)
             mexidas.add(cam)
+        dif = _area_cobertura(ds, ger, plano) - antes
+        if abs(dif) > FOLGA_M2:
+            raise co.ErroDeCorrecao(
+                f"a correção deixaria {'sobreposição' if dif > 0 else 'buraco'} de {abs(dif) / 1e6:.3f} km² na cobertura do solo de "
+                f"{os.path.basename(destino)}. Nada foi gravado: é falha do programa, avise quem o mantém. Para seguir, rode Generalizar "
+                "na mesma pasta, que reaplica as correções")
         if transacao:
             ds.CommitTransaction()
     except BaseException:
@@ -382,7 +412,7 @@ def corrigir(pasta, arquivo=None, novas=None, desfazer=(), entradas=None, simula
     try:
         aviso(f"Recalculando com {len(agora)} correções ({len(mudou)} novas, trocadas ou desfeitas)")
         rel = generalizar(entradas, tmp, ger["destino"], ger["origem"], None, ger["ajustes"], ger["formato"], camadas,
-                          aviso, lambda p: progresso(p * .85), cancelado, list(agora.values()))
+                          aviso, lambda p: progresso(p * .85), cancelado, list(agora.values()), estrito=False)
         novo = co.geracao(tmp)
         plano = _Plano(ger["bloco"])
         zonas = [(c, _zona(c, ger, plano)) for c in mudou]
@@ -463,6 +493,13 @@ def corrigir(pasta, arquivo=None, novas=None, desfazer=(), entradas=None, simula
         res = {"simulacao": simular, "mudancas": sum(v["sairam"] + v["entraram"] for v in cartas.values()),
                "cartas": cartas, "cartas_intactas": sorted(set(ger["folhas"]) - set(cartas)),
                "correcoes": [{k: v for k, v in c.items() if k != "geometria"} for c in lista], "alertas": alertas}
+        for rot, arq in ger["arquivos"].items():
+            alvo, fonte = os.path.join(pasta, arq), os.path.join(tmp, novo["arquivos"][rot])
+            dif = _area_cobertura(_abre(alvo), ger, plano) - _area_cobertura(_abre(fonte), ger, plano)
+            if abs(dif) > FOLGA_M2:
+                alertas.append(f"{os.path.basename(alvo)} já tinha {'sobreposição' if dif > 0 else 'buraco'} de {abs(dif) / 1e6:.3f} km² "
+                               "na cobertura do solo antes desta correção (defeito da versão 0.7.0 ou edição à mão). Rode Generalizar na mesma "
+                               "pasta para refazer a carta com todas as correções; ajustes à mão se perdem")
         if simular:
             return res
         aviso("Gravando só o que mudou")
@@ -471,7 +508,7 @@ def corrigir(pasta, arquivo=None, novas=None, desfazer=(), entradas=None, simula
             for rot, (alvo, fonte, fs, fe) in trocas.items():
                 copia[alvo] = os.path.join(tmp, "antes_" + os.path.basename(alvo))
                 (shutil.copytree if os.path.isdir(alvo) else shutil.copy2)(alvo, copia[alvo])
-                _troca(alvo, fonte, fs, fe)
+                _troca(alvo, fonte, fs, fe, ger, plano)
                 for c in {f[0] for f in fs + fe}:
                     n = Counter(ger["estado"][rot].get(c, ()))
                     n.subtract(Counter(f[1] for f in fs if f[0] == c))
@@ -484,6 +521,8 @@ def corrigir(pasta, arquivo=None, novas=None, desfazer=(), entradas=None, simula
                 except OSError:
                     raise co.ErroDeCorrecao(f"a gravação parou no meio em {alvo} e não consegui voltar atrás ({e}). Feche o arquivo no "
                                             "QGIS e generalize de novo") from None
+            if isinstance(e, co.ErroDeCorrecao):
+                raise
             raise co.ErroDeCorrecao(f"não consegui gravar as cartas ({e}). Nada mudou. Se elas estiverem abertas no QGIS, "
                                     "remova-as do projeto e tente de novo") from None
         ger["aplicadas"] = list(agora.values())

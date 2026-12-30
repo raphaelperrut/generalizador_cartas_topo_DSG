@@ -16,7 +16,7 @@ from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.7.0"
+VERSAO = "0.7.1"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -371,7 +371,10 @@ class Motor:
         borda = set()      # polígonos que chegam à moldura ficam com qualquer tamanho
         sair, recebe, usadas = set(), {}, set()
         lim = lambda f: cob.INF if id(f) in sair else 0 if id(f) in borda else cob.INF if f.marca == "estreita" else minimo(f)
-        afim = lambda f, g: afinidade(f, g) * (1e6 if g.camada and recebe.get(id(f)) == g.camada else 1)
+        # a vegetação de uma ilha que fica na carta não vira água: ou passa a outra mancha da ilha, ou fica como está
+        guardada = set()
+        proibe = lambda f, g: id(f) in guardada and id(f) not in sair and g.camada is not None and agua(g)
+        afim = lambda f, g: 0 if proibe(f, g) else afinidade(f, g) * (1e6 if g.camada and recebe.get(id(f)) == g.camada else 1)
         # a fusão pode deixar um pedaço ligado só por um vértice, que vira polígono próprio:
         # por isso repete até não sobrar nada abaixo do mínimo
         for _ in range(5):
@@ -380,6 +383,9 @@ class Motor:
             fica = {**self.ap.acha("manter", fu.f), **self.ap.acha("separar", fu.f)}
             tirar = self.ap.acha("retirar", fu.f, usadas)       # uma vez só: depois o ponto cai no vizinho
             usadas |= {c["id"] for c in tirar.values()}
+            ilhadas = {id(f) for f in self.em_ilha([f for f in fu.f if f.camada and not agua(f)])}
+            guardada.clear()
+            guardada.update(id(fu.f[i]) for i, ms in enumerate(fu.membros) if any(id(fu.f[k]) in ilhadas for k in ms))
             sair.clear()
             for i, ms in enumerate(fu.membros):
                 for k in ms:
@@ -420,6 +426,24 @@ class Motor:
             "poligonos_apos_unir_folhas": dict(antes), "arestas_sem_par_na_entrada": soltas0,
             "arestas_sem_par_apos_edicao": soltas, "rio_estreito_convertido_em_linha_km": round(colap / 1000, 2),
             "area_edificada_acrescida_km2": round(ganho / 1e6, 3)}
+
+    def em_ilha(self, fs):
+        """Polígonos que ficam sobre uma ilha que continua na carta."""
+        r = self.r
+        cs = r["cobertura"]["ilhas"]
+        ilhas = [f for f in self.fs if f.tipo == "A" and r.casa(f.camada, cs)]
+        if not ilhas or not fs:
+            return []
+        fica, sai = self.manter(ilhas, False), self.ap.acha("retirar", ilhas)
+        ilhas = [f for f in ilhas if id(f) not in sai and (
+            area_poligono(f.c) >= self.minimo(f, "area_min_mm2") * r.mm2 or self.toca_moldura(f) or fica(f))]
+        idx, gs = self._indice(ilhas)
+        ok = []
+        for f in fs:
+            p = ponto_de(f)
+            if any(gs[i].contains(p) for i in idx.intersects(p.boundingBox().buffered(.01))):
+                ok.append(f)
+        return ok
 
     def _aproxima_urbanas(self, fs, urb, agua):
         """Manchas urbanas apontadas para unir e separadas por uma faixa: a faixa entre elas é preenchida."""
@@ -523,8 +547,14 @@ class Motor:
             g = geom(f)
             return any(og[i].distance(g) < 1 for i in oi.intersects(g.boundingBox().buffered(1)))
         lim = lambda f: r.m(self.minimo(f, "comp_min_mm"))
+        # na água e na moldura é normal dois cursos terminarem no mesmo ponto
+        molhados = {v for f in fs if id(f) in dentro_ids for v in (f.c[0], f.c[-1])} | {v for f in ag for a in f.c for v in a}
+        for v in rede.sentido_suspeito(fs, lambda v: v in molhados or self.na_moldura(v)):
+            self.nota("sentido da drenagem", "só chegam ou só saem trechos neste ponto: algum foi digitalizado contra a corrente", v)
         fica, fora, ciclo = rede.poda_drenagem(
             fs, lim, lambda f: id(f) in dentro_ids, self.na_moldura, lambda f: valor(f, c["nome"]), protegido)
+        for v, n in rede.partidas(fs, fica):
+            self.nota("drenagem partida", f"a retirada de trechos curtos dividiu esta rede em {n} pedaços; confira o sentido dos trechos", v)
         self.sai(fora, "afluente abaixo do comprimento mínimo")
         fica, tirados = self._retira_curso(fica)
         fora += tirados
@@ -1106,14 +1136,14 @@ class Motor:
 
 def generalizar(entradas, saida, destino=50000, origem=25000, arquivo_regras=None, ajustes=None,
                 formato="GPKG", camadas_qgis=None, aviso=print, progresso=lambda p: None,
-                cancelado=lambda: False, correcoes=None):
+                cancelado=lambda: False, correcoes=None, estrito=True):
     """Ponto de entrada único, usado pelo plugin, pela linha de comando e pelo agente."""
     t0 = time.time()
     from . import dirigida
     from .correcoes import ARQUIVO, ativa, ler
     if (origem, destino) not in PASSAGENS:
         raise ValueError(f"A passagem de 1:{origem} para 1:{destino} não está habilitada nesta versão.")
-    regras = Regras(destino, origem, arquivo_regras, ajustes)
+    regras = Regras(destino, origem, arquivo_regras, ajustes, estrito)
     dd = Dados()
     aviso("Lendo as folhas de origem")
     if camadas_qgis:

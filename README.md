@@ -2,7 +2,7 @@
 
 Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0 e, em teste, 1:100.000 a partir das 1:50.000. Funciona como plugin do QGIS ou operado por um agente de IA. Trabalha só com vetores e nunca altera os dados de entrada.
 
-> **Protótipo, versão 0.7.0.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
+> **Protótipo, versão 0.7.1.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
 
 | Passagem | Situação |
 |---|---|
@@ -32,6 +32,11 @@ O motor usa apenas o Python que vem com o QGIS. Não há mais nada a instalar.
 
 Cada folha 1:50.000 precisa das quatro folhas 1:25.000 que a compõem (NO, NE, SO, SE). Cada 1:100.000 precisa das quatro 1:50.000.
 
+O relatório também avisa sobre problemas nos dados de origem, que o programa não corrige:
+
+- Trecho de rio digitalizado contra a corrente. Os pontos ficam em `pendencias.gpkg`; corrija na origem, porque a retirada de afluentes depende do sentido.
+- Campo que falta em alguma folha. Ele fica vazio nessa folha e é mantido nas outras.
+
 ## Corrigir uma carta reprovada
 
 Se uma carta gerada saiu com problemas, não é preciso refazer o lote nem mudar a regra geral. A correção dirigida muda só o que foi apontado e deixa o resto igual, inclusive os ajustes que você já fez à mão.
@@ -43,7 +48,9 @@ Se uma carta gerada saiu com problemas, não é preciso refazer o lote nem mudar
 
 As correções possíveis são unir, separar, manter, retirar e usar outro valor de uma regra em uma área ou folha. Sem o agente, desenhe os pontos ou áreas em GeoPackage ou shapefile, com as colunas `acao`, `classe`, `parametro`, `valor`, `folha` e `pedido`.
 
-A correção só funciona em cartas geradas a partir da versão 0.7.0, e as folhas de origem precisam continuar disponíveis.
+A correção só funciona em cartas geradas a partir da versão 0.7.0, e as folhas de origem precisam continuar disponíveis. Antes de gravar, o programa confere a cobertura do solo e recusa a correção que deixaria buraco ou sobreposição.
+
+> **Se você corrigiu cartas na 0.7.0:** manter ou retirar uma mancha cercada por um só polígono, como uma ilha em lago, podia deixar buraco ou sobreposição na cobertura do solo. Instale a 0.7.1 e rode **Generalizar cartas** na mesma pasta de saída: as correções são reaplicadas. Os ajustes feitos à mão se perdem.
 
 ## Agente de IA
 
@@ -89,7 +96,7 @@ Para a correção dirigida, os comandos são `consultar`, `registrar`, `corrigir
 
 ## Regras
 
-Os parâmetros ficam em [`regras_padrao.json`](plugin/generalizador_dsg/regras/regras_padrao.json), em milímetros na carta de destino. Para ajustar, não edite esse arquivo: crie um JSON só com o que muda, como em [`exemplo_ajustes.json`](agente/generalizar-cartas-dsg/exemplo_ajustes.json), e informe-o no plugin ou em `--regras`.
+Os parâmetros ficam em [`regras_padrao.json`](plugin/generalizador_dsg/regras/regras_padrao.json), em milímetros na carta de destino. Para ajustar, não edite esse arquivo: crie um JSON só com o que muda, como em [`exemplo_ajustes.json`](agente/generalizar-cartas-dsg/exemplo_ajustes.json), e informe-o no plugin ou em `--regras`. Um nome de regra que não existe é recusado, com a sugestão do nome certo.
 
 Os mínimos de área e comprimento vêm da Tabela 1 da ET-ADGV 3.0. Os campos marcados como "calibrar" não vêm de norma. A equidistância padrão das curvas é de 20 m em 1:50.000 e 40 m em 1:100.000.
 
@@ -101,6 +108,8 @@ Ruas sem saída saem quando têm menos de 10 mm na carta, mínimo da ET-ADGV 3.0
 
 Massas d'água vizinhas do mesmo tipo viram um polígono só, com os atributos do maior. A vegetação vizinha também se une quando a classe e os atributos são iguais, sem considerar a densidade. O parâmetro é `cobertura.uniao_vizinhas`.
 
+A vegetação de uma ilha que fica na carta não vira água, mesmo abaixo do mínimo. O parâmetro é `cobertura.ilhas`; uma lista vazia desliga a regra.
+
 Linhas e áreas que tocam a moldura da folha são mantidas mesmo abaixo do mínimo, porque continuam na carta vizinha. Por isso podem aparecer polígonos muito pequenos junto à borda. Para desligar, use `gerais.manter_na_moldura`.
 
 O método de cada etapa e suas falhas conhecidas estão em [`docs/algoritmos.md`](docs/algoritmos.md).
@@ -110,6 +119,7 @@ O método de cada etapa e suas falhas conhecidas estão em [`docs/algoritmos.md`
 - Não desloca símbolos que se sobrepõem; isso fica para a edição da carta.
 - Avenida de pista dupla com retornos pode ficar com uma pequena quebra no traçado.
 - Não há critério de largura para faixas de vegetação.
+- Trecho de rio digitalizado contra a corrente gera alerta, mas não é corrigido.
 - A entrada na EDGV Topo 1.4 está prevista, mas não foi testada.
 
 ## Gerar os pacotes a partir do código

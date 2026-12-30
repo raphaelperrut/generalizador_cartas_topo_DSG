@@ -1,6 +1,6 @@
 {
  "titulo": "Regras de generalização - padrão DSG",
- "versao": "0.7.0",
+ "versao": "0.7.1",
  "nota": "Medidas em milímetros (ou mm²) NA CARTA de destino: a mesma regra serve para 1:50.000, 1:100.000 e 1:250.000. Os mínimos por classe vêm da Tabela 1 da ET-ADGV 3.0 (dados/et_adgv_30_tabela1.json); o que estiver em 'minimos' aqui prevalece. Campos marcados com fonte 'calibrar' não vêm de norma e devem ser ajustados com cartas reais.",
  "gerais": {
   "simplificacao_mm": 0.2,
@@ -24,6 +24,8 @@
   "agua": ["hid_massa_dagua_a", "cobter_massa_dagua_a"],
   "urbana": ["lml_area_densamente_edificada_a", "cobter_area_edificada_a"],
   "demais": ["veg_*_a", "rel_terreno_exposto_a", "cobter_vegetacao_a"],
+  "ilhas": ["hid_ilha_a", "elemnat_ilha_a"],
+  "ilhas_comentario": "A vegetação sobre uma ilha que fica na carta não é absorvida pela água, mesmo abaixo do mínimo. Lista vazia desliga.",
   "uniao_vizinhas": [
    {"camadas": ["hid_massa_dagua_a", "cobter_massa_dagua_a"], "separa": ["tipomassa", "tipo", "artificial"]},
    {"camadas": ["veg_*_a"], "ignora": ["densidade"]}

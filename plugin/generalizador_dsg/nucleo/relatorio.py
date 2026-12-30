@@ -85,14 +85,17 @@ def _abaixo_minimo(fs, folha, m):
     # a simplificação pode ter afastado um pouco da moldura quem chegava nela
     folga = int(r.m(r["gerais"]["deslocamento_max_mm"]) * 1000)
     pedidas = {**m.ap.acha("manter", fs), **m.ap.acha("separar", fs)}       # abaixo do mínimo a pedido
+    c = r["cobertura"]
+    ilhadas = {id(f) for f in m.em_ilha([f for f in fs if f.tipo == "A" and r.casa(f.camada, c["urbana"] + c["demais"])])}
+    em_ilha = Counter()
     for f in fs:
         if f.tipo != "A" or id(f) in pedidas:
             continue
         lim = m.minimo(f, "area_min_mm2") * r.mm2
         # folga de 5% para a variação de área que a simplificação causa
         if area_poligono(f.c) < lim * .95:
-            (na_borda if m.toca_moldura(f, folga) or any(borda(v) for v in f.c[0]) else cnt)[f.camada] += 1
-    return dict(cnt), dict(na_borda)
+            (em_ilha if id(f) in ilhadas else na_borda if m.toca_moldura(f, folga) or any(borda(v) for v in f.c[0]) else cnt)[f.camada] += 1
+    return dict(cnt), dict(na_borda), dict(em_ilha)
 
 
 def _continuidade(m, prod):
@@ -145,14 +148,15 @@ def gera(m, prod, pasta):
         for f in inval:
             m.nota("geometria inválida", f.camada, f.c[0] if f.tipo == "L" else f.c[0][0])
         cb = _cobertura_ok(fs, p["folha"], m)
-        mn, mb = _abaixo_minimo(fs, p["folha"], m)
+        mn, mb, mi = _abaixo_minimo(fs, p["folha"], m)
         e = ent.get(p["folha"], Counter())
         s = Counter(f.camada for f in fs)
         rel["folhas"][rot] = {
             "inom": p["inom"], "arquivo": os.path.basename(p["arquivo"]),
             "feicoes_entrada": sum(e.values()), "feicoes_saida": sum(s.values()),
             "geometrias_invalidas": len(inval), "cobertura": cb,
-            "abaixo_do_minimo": mn, "abaixo_do_minimo_cortadas_pela_moldura": mb}
+            "abaixo_do_minimo": mn, "abaixo_do_minimo_cortadas_pela_moldura": mb,
+            "abaixo_do_minimo_em_ilha": mi}
         for cam in sorted(set(e) | set(s)):
             linhas.append([rot, m.dd.nomes[cam], e.get(cam, 0), s.get(cam, 0)])
         parte = _borda(m, p["folha"])[2]
@@ -193,7 +197,17 @@ def gera(m, prod, pasta):
     if falta:
         alertas.append(f"faltam as curvas de {', '.join(f'{c:g}' for c in falta)} m: a origem não tem essas cotas. "
                        "Use uma equidistância múltipla da de origem")
-    rel["pendencias"] = dict(Counter(t for t, _, _ in m.pend))
+    rel["pendencias"] = pe = dict(Counter(t for t, _, _ in m.pend))
+    if pe.get("sentido da drenagem"):
+        alertas.append(f"{pe['sentido da drenagem']} pontos em que só chegam ou só saem trechos de drenagem: confira o sentido na origem "
+                       "(tipo \"sentido da drenagem\" em pendencias)")
+    if pe.get("drenagem partida"):
+        alertas.append(f"a retirada de trechos curtos partiu {pe['drenagem partida']} redes de drenagem, provavelmente por trecho invertido "
+                       "na origem (tipo \"drenagem partida\" em pendencias)")
+    for cam, campo, sem in m.dd.campos_que_faltam():
+        alertas.append(f"{cam}: o campo {campo} falta em {len(sem)} folha(s) ({', '.join(sem[:4])}{'...' if len(sem) > 4 else ''}); "
+                       "ficou vazio nelas")
+    alertas += r.avisos
     rel["alertas"] = alertas
     os.makedirs(pasta, exist_ok=True)
     with open(os.path.join(pasta, "contagem_por_folha.csv"), "w", newline="", encoding="utf-8-sig") as fp:
