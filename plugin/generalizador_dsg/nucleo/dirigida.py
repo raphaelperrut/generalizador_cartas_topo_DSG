@@ -17,8 +17,9 @@ from collections import Counter, defaultdict
 from osgeo import gdal, ogr
 from qgis.core import Qgis
 
+from . import bdgex, folhas
 from . import correcoes as co
-from . import folhas
+from .dados import ja_gerado
 
 CEL = 100.0             # m: mudanças a menos disso umas das outras são tratadas juntas
 ALCANCE_MM = 10         # mm na carta: até onde uma mudança ainda é efeito da correção
@@ -27,14 +28,14 @@ FORA = {"id", "fid", "ogc_fid"}
 
 
 # ---------------------------------------------------------------- registro da geração
-def _digital(entradas):
+def _digital(entradas, origem):
     """Impressão digital dos arquivos de entrada, para avisar se mudaram."""
     h = hashlib.sha1()
     for e in entradas:
         arqs = [e] if os.path.isfile(e) else sorted(os.path.join(d, a) for d, _, fs in os.walk(e) for a in fs)
+        gerado = ja_gerado(e, origem) if os.path.isdir(e) else lambda a: False
         for a in arqs:
-            if a.lower().endswith((".shp", ".dbf", ".gpkg", ".zip")) and not os.path.basename(a).startswith(
-                    ("bloco_continuo_", "pendencias", "retiradas", "correcoes")):
+            if a.lower().endswith((".shp", ".dbf", ".gpkg", ".zip")) and not gerado(a):
                 with open(a, "rb") as fp:
                     for b in iter(lambda: fp.read(1 << 20), b""):
                         h.update(b)
@@ -78,7 +79,15 @@ def estado(caminho, com_fid=False):
     return r
 
 
-def registra(m, prod, rel, saida, entradas, camadas_qgis, arquivo_regras, ajustes, formato, correcoes):
+def zips_anteriores(pasta):
+    """O que uma rodada anterior na mesma pasta registrou sobre os zips."""
+    try:
+        return co.geracao(pasta)
+    except (co.ErroDeCorrecao, OSError, ValueError):
+        return {}
+
+
+def registra(m, prod, rel, saida, entradas, camadas_qgis, arquivo_regras, ajustes, formato, correcoes, zips, nomes):
     """Grava geracao.json: o que é preciso para corrigir estas cartas depois."""
     regras = {}
     if arquivo_regras:
@@ -98,10 +107,11 @@ def registra(m, prod, rel, saida, entradas, camadas_qgis, arquivo_regras, ajuste
         arqs["bloco"] = f"bloco_continuo_{m.r.destino // 1000}k{ext}"
     d = {"versao": rel["versao_motor"], "qgis": Qgis.QGIS_VERSION.split("-")[0], "origem": m.r.origem, "destino": m.r.destino, "formato": formato,
          "bloco": list(m.bloco), "entradas": [os.path.abspath(e) for e in entradas or []], "camadas": cams,
-         "digital": _digital(entradas or []), "ajustes": _mescla(regras, ajustes or {}),
+         "digital": _digital(entradas or [], m.r.origem), "ajustes": _mescla(regras, ajustes or {}),
          "valores": {k: m.r.d[k] for k in ("gerais", "minimos", "cobertura", "viario", "edificacoes", "pontos",
                                            "pontos_cotados", "curvas")},
          "folhas": {k: v for k, v in arqs.items() if k != "bloco"}, "arquivos": arqs,
+         "zips": zips, "nomes": nomes, "larguras": m.dd.larguras(),
          "classes": sorted(m.dd.campos), "aplicadas": [c for c in correcoes if co.ativa(c)],
          "estado": {k: {c: sorted(n.elements()) for c, n in estado(os.path.join(saida, a)).items()} for k, a in arqs.items()}}
     _grava_geracao(saida, d)
@@ -401,7 +411,7 @@ def corrigir(pasta, arquivo=None, novas=None, desfazer=(), entradas=None, simula
     faltam = [e for e in entradas if not os.path.exists(e)] + [n for _, n, v in camadas or () if not v.isValid()]
     if faltam:
         raise co.ErroDeCorrecao(f"não achei as folhas de origem ({faltam[0]}). Informe a pasta onde elas estão agora")
-    if not camadas and _digital(entradas) != ger["digital"]:
+    if not camadas and _digital(entradas, ger["origem"]) != ger["digital"]:
         alertas.append("as folhas de origem mudaram depois da generalização; só entrou o que está perto das correções")
     if ger["versao"] != VERSAO:
         alertas.append(f"cartas feitas na versão {ger['versao']} e corrigidas na {VERSAO}; só entrou o que está perto das correções")
@@ -412,7 +422,7 @@ def corrigir(pasta, arquivo=None, novas=None, desfazer=(), entradas=None, simula
     try:
         aviso(f"Recalculando com {len(agora)} correções ({len(mudou)} novas, trocadas ou desfeitas)")
         rel = generalizar(entradas, tmp, ger["destino"], ger["origem"], None, ger["ajustes"], ger["formato"], camadas,
-                          aviso, lambda p: progresso(p * .85), cancelado, list(agora.values()), estrito=False)
+                          aviso, lambda p: progresso(p * .85), cancelado, list(agora.values()), estrito=False, zips=False)
         novo = co.geracao(tmp)
         plano = _Plano(ger["bloco"])
         zonas = [(c, _zona(c, ger, plano)) for c in mudou]
@@ -526,6 +536,15 @@ def corrigir(pasta, arquivo=None, novas=None, desfazer=(), entradas=None, simula
             raise co.ErroDeCorrecao(f"não consegui gravar as cartas ({e}). Nada mudou. Se elas estiverem abertas no QGIS, "
                                     "remova-as do projeto e tente de novo") from None
         ger["aplicadas"] = list(agora.values())
+        # o zip sai da carta gravada, com os ajustes feitos à mão; carta anterior à 0.8.0 ainda não tinha zip
+        refaz = set(ger["folhas"]) if ger.get("zips") is None else set(ger["zips"]) & set(trocas)
+        quais = {k: v for k, v in bdgex.cartas_do_bloco(ger["bloco"], ger["destino"]).items() if k in refaz}
+        if quais:
+            aviso("Refazendo os zips no padrão do BDGEx")
+        res["zips"], mais = bdgex.grava_zips(pasta, quais, ger["folhas"], ger["destino"], ger.get("nomes") or {},
+                                             ger.get("larguras") or novo["larguras"])
+        alertas += mais
+        ger["zips"] = {**(ger.get("zips") or {}), **res["zips"]}
         _grava_geracao(pasta, ger)
         co.grava(pasta, lista)
         for a in ("relatorio.json", "relatorio.md", "contagem_por_folha.csv", "pendencias.gpkg", co.RETIRADAS):
@@ -578,6 +597,8 @@ def _relatorio(pasta, res):
         L.append(f"- {k}: saíram {v['sairam']} e entraram {v['entraram']} feições ({', '.join(v['classes'])})")
     for k in res["cartas_intactas"]:
         L.append(f"- {k}: não mudou")
+    if res.get("zips"):
+        L += ["", "Zips refeitos, ao lado desta pasta:", ""] + [f"- {z}" for z in res["zips"].values()]
     L += ["", "| Nº | Ação | Classe | Pedido | Situação | Resultado |", "|---|---|---|---|---|---|"]
     for c in res["correcoes"]:
         L.append("| " + " | ".join(str(c.get(k) or "").replace("|", "/") for k in ("id", "acao", "classe", "pedido", "situacao", "resultado")) + " |")

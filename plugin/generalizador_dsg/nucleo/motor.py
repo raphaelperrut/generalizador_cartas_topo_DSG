@@ -16,7 +16,7 @@ from .dados import Dados, grava_camada
 from .regras import Regras, equidistancia
 from .topologia import Topologia
 
-VERSAO = "0.7.1"
+VERSAO = "0.8.0"
 PASSAGENS = ((25000, 50000), (50000, 100000))   # 1:250.000 desabilitada até ser testada
 
 
@@ -1136,10 +1136,14 @@ class Motor:
 
 def generalizar(entradas, saida, destino=50000, origem=25000, arquivo_regras=None, ajustes=None,
                 formato="GPKG", camadas_qgis=None, aviso=print, progresso=lambda p: None,
-                cancelado=lambda: False, correcoes=None, estrito=True):
-    """Ponto de entrada único, usado pelo plugin, pela linha de comando e pelo agente."""
+                cancelado=lambda: False, correcoes=None, estrito=True, zips=True, nomes=""):
+    """Ponto de entrada único, usado pelo plugin, pela linha de comando e pelo agente.
+
+    zips: grava também, ao lado da pasta de saída, um zip por carta no padrão do BDGEx.
+    nomes: nome das cartas para o zip, como em "1644-1=PALMAS; 1644-3=LAJEADO"; sem ele vale o MI.
+    """
     t0 = time.time()
-    from . import dirigida
+    from . import bdgex, dirigida
     from .correcoes import ARQUIVO, ativa, ler
     if (origem, destino) not in PASSAGENS:
         raise ValueError(f"A passagem de 1:{origem} para 1:{destino} não está habilitada nesta versão.")
@@ -1149,7 +1153,11 @@ def generalizar(entradas, saida, destino=50000, origem=25000, arquivo_regras=Non
     if camadas_qgis:
         for folha, nome, vl in camadas_qgis:
             dd.ler_camada(vl, folha, nome)
-    dd.ler(entradas or [], aviso)
+    dd.ler(entradas or [], aviso, origem)
+    if not dd.brutas:
+        raise ValueError(f"Não achei feições da EDGV na entrada. Confira se ela tem folhas vetoriais 1:{origem // 1000}.000 "
+                         "(shapefiles, .zip do BDGEx ou GeoPackages).")
+    dd.ordena(origem)
     t_leitura = time.time() - t0
     if correcoes is None:         # carta gerada de novo na mesma pasta: o que já foi apontado continua valendo
         correcoes = ler(saida)
@@ -1169,7 +1177,21 @@ def generalizar(entradas, saida, destino=50000, origem=25000, arquivo_regras=Non
     rel["tempos_s"] = m.tempos
     rel["tempo_total_s"] = round(time.time() - t0, 1)
     rel["correcoes"] = {str(k): v for k, v in m.ap.feito.items()}
+    empacotadas = {}
+    if zips:
+        aviso("Gravando os zips no padrão do BDGEx")
+        antes = dirigida.zips_anteriores(saida)
+        nomeadas, avisos = bdgex.nomes_das_cartas(nomes, prod)
+        nomeadas = {**antes.get("nomes", {}), **nomeadas}
+        empacotadas, mais = bdgex.grava_zips(saida, prod, {k: os.path.basename(v["arquivo"]) for k, v in prod.items()}, destino,
+                                             nomeadas, dd.larguras())
+        rel["alertas"] += avisos + mais + [
+            f"o zip antigo {z} continua ao lado da pasta de saída; o novo é {empacotadas[k]}"
+            for k, z in antes.get("zips", {}).items() if empacotadas.get(k, z) != z
+            and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(saida)), z))]
+    rel["zips"] = empacotadas
     relatorio.grava(rel, saida)
-    dirigida.registra(m, prod, rel, saida, entradas, camadas_qgis, arquivo_regras, ajustes, formato, correcoes)
+    dirigida.registra(m, prod, rel, saida, entradas, camadas_qgis, arquivo_regras, ajustes, formato, correcoes,
+                      empacotadas, {k: v for k, v in nomeadas.items() if k in prod} if zips else {})
     progresso(100)
     return rel

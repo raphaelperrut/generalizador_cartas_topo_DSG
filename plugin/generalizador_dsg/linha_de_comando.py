@@ -2,6 +2,9 @@
 
   python linha_de_comando.py --entrada PASTA_OU_ZIPS... --saida PASTA [--escala 50000|100000]
          [--origem 25000|50000] [--regras ajustes.json] [--formato GPKG|SHP]
+         [--nomes "1644-1=PALMAS; 1644-3=LAJEADO"] [--sem_zip]
+
+Além da pasta de saída, grava ao lado dela um .zip por carta no padrão do BDGEx.
 
 Correção dirigida de cartas já generalizadas (PASTA é a pasta de saída da generalização):
 
@@ -93,16 +96,19 @@ def main():
     p.add_argument("--origem", type=int, default=25000, choices=(25000, 50000))
     p.add_argument("--regras", help="JSON só com as chaves que mudam em relação a regras_padrao.json")
     p.add_argument("--formato", default="GPKG", choices=("GPKG", "SHP"))
+    p.add_argument("--nomes", default="", help='nome das cartas para o zip, como "1644-1=PALMAS; 1644-3=LAJEADO"; sem ele vale o MI')
+    p.add_argument("--sem_zip", action="store_true", help="não grava os .zip no padrão do BDGEx ao lado da pasta de saída")
     a = p.parse_args()
     app = _qgis()
     from generalizador_dsg.nucleo.motor import generalizar
     try:
-        r = generalizar(a.entrada, a.saida, a.escala, a.origem, a.regras, formato=a.formato,
+        r = generalizar(a.entrada, a.saida, a.escala, a.origem, a.regras, formato=a.formato, zips=not a.sem_zip, nomes=a.nomes,
                         aviso=lambda t: print(t, flush=True))
     except ValueError as e:         # pedido que não dá para atender; a mensagem é para a pessoa
         print(f"ERRO: {e}", file=sys.stderr, flush=True)
         os._exit(1)
     print(json.dumps({"totais": r["totais"], "tempo_total_s": r["tempo_total_s"], "alertas": r["alertas"],
+                      "zips": [os.path.join(os.path.dirname(os.path.abspath(a.saida)), z) for z in r["zips"].values()],
                       "relatorio": os.path.join(a.saida, "relatorio.md")}, ensure_ascii=False, indent=1))
     app.exitQgis()
 

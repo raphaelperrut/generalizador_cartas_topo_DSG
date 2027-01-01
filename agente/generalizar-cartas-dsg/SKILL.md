@@ -26,6 +26,10 @@ Linux, com QGIS instalado: `python3 generalizador_dsg/linha_de_comando.py` com o
 - Para 1:100.000 use `--origem 50000 --escala 100000`, com as folhas 1:50.000 já revisadas na entrada.
 - 1:250.000 está desabilitada. Não contorne: diga que ainda não foi testada.
 - `--entrada` aceita uma ou mais pastas, `.zip` do BDGEx, `.shp` ou `.gpkg`.
+- Além da pasta de saída, sai ao lado dela um `.zip` por carta generalizada, no padrão do BDGEx. O nome da carta vem de
+  `--nomes "1644-1=PALMAS; 1644-3=LAJEADO"`; sem ele, entra o MI. Pergunte o nome, mas não invente nem atrase por isso.
+  `--sem_zip` não grava os zips. Informe à pessoa o caminho de cada zip (lista `zips` na resposta).
+- `corrigir` refaz o zip das cartas que mudaram. Carta editada à mão fica com o zip antigo: avise.
 - `--formato SHP` grava shapefile; o padrão é GeoPackage.
 - `--regras ajustes.json` muda só as chaves citadas (veja `exemplo_ajustes.json`); não altere `regras_padrao.json`.
 - Oito folhas levam cerca de 20 segundos. Sem QGIS na máquina, não tente outro caminho: peça para instalar o QGIS
