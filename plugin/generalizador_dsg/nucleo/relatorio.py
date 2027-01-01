@@ -255,6 +255,8 @@ def grava(rel, pasta):
          f"Saída: {t['feicoes_saida_bloco_continuo']} feições, {t['vertices_saida']} vértices.  ",
          f"Tempo total: {rel['tempo_total_s']} s.", "", "## Alertas", ""]
     L += [f"- {a}" for a in rel["alertas"]] or ["- Nenhum."]
+    if rel.get("zips"):
+        L += ["", "Zips no padrão do BDGEx, ao lado desta pasta:", ""] + [f"- {z}" for z in rel["zips"].values()]
     if rel["pendencias"]:
         L += ["", "Pontos a conferir (camada `pendencias.gpkg`):", ""]
         L += [f"- {k}: {v}" for k, v in rel["pendencias"].items()]

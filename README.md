@@ -2,7 +2,7 @@
 
 Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0 e, em teste, 1:100.000 a partir das 1:50.000. Funciona como plugin do QGIS ou operado por um agente de IA. Trabalha só com vetores e nunca altera os dados de entrada.
 
-> **Protótipo, versão 0.7.1.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
+> **Protótipo, versão 0.8.0.** O resultado precisa da revisão de um operador antes de virar produto. Este é um projeto em desenvolvimento, não um produto oficial da DSG.
 
 | Passagem | Situação |
 |---|---|
@@ -13,7 +13,7 @@ Gera cartas vetoriais 1:50.000 a partir de folhas 1:25.000 na modelagem EDGV 3.0
 ## Requisitos
 
 - QGIS 3.28 ou mais novo, ou QGIS 4. Testado no 3.34.4 e no 4.4.1 em Linux; o plugin também já rodou em Windows.
-- Folhas vetoriais na EDGV 3.0: pastas com shapefiles, os `.zip` do BDGEx ou GeoPackages.
+- Folhas vetoriais na EDGV 3.0: os `.zip` do BDGEx, sem descompactar, pastas com shapefiles ou GeoPackages.
 
 O motor usa apenas o Python que vem com o QGIS. Não há mais nada a instalar.
 
@@ -27,10 +27,18 @@ O motor usa apenas o Python que vem com o QGIS. Não há mais nada a instalar.
 ### Usar
 
 1. Abra **Vetor > Generalizador DSG > Generalizar cartas**, ou procure "Generalizar" na Caixa de Ferramentas.
-2. Informe a pasta com as folhas e uma pasta de saída nova, fora da pasta de entrada.
-3. Leia o `relatorio.md` na saída e confira os pontos de `pendencias.gpkg`.
+2. Escolha as folhas: uma pasta, um ou vários arquivos `.zip` do BDGEx ou camadas já abertas no projeto.
+3. Informe uma pasta de saída nova, fora da pasta de entrada. Se quiser, informe também o nome de cada carta, como em `1644-1=PALMAS; 1644-3=LAJEADO`.
+4. Leia o `relatorio.md` na saída e confira os pontos de `pendencias.gpkg`.
 
 Cada folha 1:50.000 precisa das quatro folhas 1:25.000 que a compõem (NO, NE, SO, SE). Cada 1:100.000 precisa das quatro 1:50.000.
+
+O resultado sai de duas formas:
+
+- **Pasta de saída:** os vetores de cada carta, o bloco contínuo, as pendências e o relatório.
+- **Um `.zip` por carta generalizada, ao lado da pasta:** segue o padrão do BDGEx, com os shapefiles na raiz e o nome `SCN_Carta_Topografica_Vetorial_EDGV_3.0-NOME-INOM-50.000.zip`. Sem o nome da carta, entra o MI. Para não gerar os zips, desmarque a opção na tela.
+
+Se você editar uma carta à mão, o zip dela não é refeito. Um arquivo de mesmo nome que não seja do generalizador não é substituído.
 
 O relatório também avisa sobre problemas nos dados de origem, que o programa não corrige:
 
@@ -44,13 +52,13 @@ Se uma carta gerada saiu com problemas, não é preciso refazer o lote nem mudar
 1. Diga ao agente o que está errado e dê a ele a pasta de saída da generalização. Por exemplo: "os dois pedaços deste lago deviam ser um só" ou "esta rua devia ficar".
 2. O agente localiza as feições, inclusive as que saíram, e grava as correções em `correcoes.geojson`, na mesma pasta.
 3. No QGIS, abra **Vetor > Generalizador DSG > Corrigir cartas generalizadas** e escolha a pasta das cartas. Se o agente estiver no computador que tem o QGIS, ele mesmo pode aplicar.
-4. Leia `relatorio_correcoes.md`, que mostra o que cada correção fez e quais cartas não mudaram.
+4. Leia `relatorio_correcoes.md`, que mostra o que cada correção fez e quais cartas não mudaram. O `.zip` das cartas que mudaram é refeito.
 
 As correções possíveis são unir, separar, manter, retirar e usar outro valor de uma regra em uma área ou folha. Sem o agente, desenhe os pontos ou áreas em GeoPackage ou shapefile, com as colunas `acao`, `classe`, `parametro`, `valor`, `folha` e `pedido`.
 
 A correção só funciona em cartas geradas a partir da versão 0.7.0, e as folhas de origem precisam continuar disponíveis. Antes de gravar, o programa confere a cobertura do solo e recusa a correção que deixaria buraco ou sobreposição.
 
-> **Se você corrigiu cartas na 0.7.0:** manter ou retirar uma mancha cercada por um só polígono, como uma ilha em lago, podia deixar buraco ou sobreposição na cobertura do solo. Instale a 0.7.1 e rode **Generalizar cartas** na mesma pasta de saída: as correções são reaplicadas. Os ajustes feitos à mão se perdem.
+> **Se você corrigiu cartas na 0.7.0:** manter ou retirar uma mancha cercada por um só polígono, como uma ilha em lago, podia deixar buraco ou sobreposição na cobertura do solo. Instale a versão mais recente e rode **Generalizar cartas** na mesma pasta de saída: as correções são reaplicadas. Os ajustes feitos à mão se perdem.
 
 ## Agente de IA
 
@@ -88,7 +96,9 @@ python3 plugin/generalizador_dsg/linha_de_comando.py --entrada folhas25k --saida
 | `--origem` | Escala de origem: `25000` ou `50000` | `25000` |
 | `--escala` | Escala de destino: `50000` ou `100000` | `50000` |
 | `--regras` | JSON com os ajustes das regras | sem ajustes |
-| `--formato` | `GPKG` ou `SHP` | `GPKG` |
+| `--formato` | `GPKG` ou `SHP`, para a pasta de saída | `GPKG` |
+| `--nomes` | Nome das cartas para o `.zip`, como em `"1644-1=PALMAS; 1644-3=LAJEADO"` | MI da carta |
+| `--sem_zip` | Não grava os `.zip` no padrão do BDGEx | grava |
 
 Para 1:100.000, use `--origem 50000 --escala 100000`.
 

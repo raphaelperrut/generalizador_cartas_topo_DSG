@@ -1,5 +1,6 @@
 """Leitura das folhas e gravação do resultado na mesma modelagem da entrada."""
 import glob
+import json
 import os
 import re
 import zipfile
@@ -10,6 +11,7 @@ from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransfor
                        QgsPolygon, QgsVectorFileWriter, QgsVectorLayer, QgsWkbTypes)
 
 from .base import Feicao, partes, sem_repetidos
+from .folhas import nomes
 
 TIPOS = {0: "P", 1: "L", 2: "A"}
 SUFIXO = {"P": "_p", "L": "_l", "A": "_a"}
@@ -19,11 +21,40 @@ def _int(e):
     return int(e.value) if hasattr(e, "value") else int(e)
 
 
-def listar_fontes(entradas):
-    """[(rótulo da folha, nome da camada, uri)] de pastas, .shp, .gpkg e .zip."""
-    r = []
+def ja_gerado(pasta, origem):
+    """Teste que diz se um arquivo da pasta de entrada é resultado de outra rodada, e não folha de origem.
 
-    def um(c, rot):
+    Cartas de outra escala ficam de fora. Na mesma escala vale a pasta de saída, e não o zip feito a partir dela.
+    """
+    fora, zips = [], set()
+    for g in glob.glob(os.path.join(glob.escape(pasta), "**", "geracao.json"), recursive=True):
+        try:
+            with open(g, encoding="utf-8") as fp:
+                d = json.load(fp)
+            d, destino, nomes = os.path.dirname(g), d["destino"], list((d.get("zips") or {}).values())
+        except (OSError, ValueError, KeyError, AttributeError):
+            continue
+        if destino != origem:
+            fora.append(os.path.normpath(d) + os.sep)
+        zips.update(os.path.normpath(os.path.join(d, "..", z)) for z in nomes)
+
+    def testa(c):
+        b, n = os.path.basename(c), os.path.normpath(c)
+        m = re.search(r"-(\d+)\.000\.zip$", b.lower())
+        return (b.startswith(("bloco_continuo_", "pendencias", "retiradas", "correcoes")) or n in zips
+                or bool(m) and int(m.group(1)) * 1000 != origem or any(n.startswith(f) for f in fora))
+    return testa
+
+
+def listar_fontes(entradas, origem=25000):
+    """[(rótulo da folha, nome da camada, uri)] de pastas, .shp, .gpkg e .zip."""
+    r, vistos = [], set()
+
+    def um(c, rot, da_pasta=False):
+        k = os.path.normcase(os.path.abspath(c))
+        if k in vistos:              # o mesmo arquivo na pasta e na lista
+            return
+        vistos.add(k)
         b = c.lower()
         if b.endswith(".shp"):
             r.append((rot or os.path.basename(os.path.dirname(c)), os.path.basename(c)[:-4], c))
@@ -35,19 +66,26 @@ def listar_fontes(entradas):
                     continue
                 r.append((rot or os.path.basename(c)[:-5], n, f"{c}|layername={n}"))
         elif b.endswith(".zip"):
-            with zipfile.ZipFile(c) as z:
-                for n in z.namelist():
-                    if n.lower().endswith(".shp") and "__macosx" not in n.lower():
-                        r.append((os.path.basename(c)[:-4], os.path.basename(n)[:-4],
-                                  "/vsizip/" + os.path.abspath(c).replace("\\", "/") + "/" + n))
+            try:
+                with zipfile.ZipFile(c) as z:
+                    dentro = z.namelist()
+            except (OSError, zipfile.BadZipFile) as e:
+                raise ValueError(f"Não consegui abrir o zip {c}: {e}. Baixe ou copie o arquivo de novo.") from None
+            antes = len(r)
+            for n in dentro:
+                if n.lower().endswith(".shp") and "__macosx" not in n.lower():
+                    r.append(("/".join([os.path.basename(c)[:-4], *n.split("/")[:-1]]), os.path.basename(n)[:-4],
+                              "/vsizip/" + os.path.abspath(c).replace("\\", "/") + "/" + n))
+            if len(r) == antes and not da_pasta:      # na pasta podem estar outros zips, como os de cartas matriciais
+                raise ValueError(f"O zip {c} não tem shapefiles. Use os .zip das cartas vetoriais, como vêm do BDGEx.")
 
     for e in entradas:
         if os.path.isdir(e):
             achou = sorted(set(glob.glob(os.path.join(glob.escape(e), "**", "*"), recursive=True)))
+            gerado = ja_gerado(e, origem)
             for c in achou:
-                # resultados de uma rodada anterior: o bloco contínuo repete as folhas
-                if not os.path.basename(c).startswith(("bloco_continuo_", "pendencias", "retiradas", "correcoes")):
-                    um(c, None)
+                if not gerado(c):
+                    um(c, None, True)
         else:
             um(e, None)
     return r
@@ -104,13 +142,25 @@ class Dados:
             n += 1
         return n
 
-    def ler(self, entradas, aviso=lambda t: None):
-        for folha, nome, uri in listar_fontes(entradas):
+    def ler(self, entradas, aviso=lambda t: None, origem=25000):
+        for folha, nome, uri in listar_fontes(entradas, origem):
             vl = QgsVectorLayer(uri, nome, "ogr")
             if not vl.isValid():
                 aviso(f"Camada inválida, ignorada: {uri}")
                 continue
             self.ler_camada(vl, folha, nome)
+
+    def ordena(self, escala):
+        """Ordem pelo INOM da folha e pela classe: o resultado não depende de como a entrada foi escolhida."""
+        inom = {f: nomes((c[0] + c[2]) / 2, (c[1] + c[3]) / 2, escala)[0] for f, c in self.caixas.items()}
+        do = [(inom[o.rsplit(":", 2)[0]], self.nomes[cam]) for cam, _, _, o in self.brutas]
+        self.brutas = [self.brutas[i] for i in sorted(range(len(do)), key=do.__getitem__)]
+        self.campos = {k: self.campos[k] for k in sorted(self.campos, key=self.nomes.get)}
+
+    def larguras(self):
+        """{camada: {campo: (tamanho, decimais)}} da origem; o GeoPackage não guarda o tamanho dos números."""
+        return {self.nomes[cam]: {c.name(): (c.length(), c.precision()) for c in cs if c.length() > 0}
+                for cam, cs in self.campos.items()}
 
     def campos_que_faltam(self):
         """[(camada, campo, folhas sem ele)] quando as folhas trazem esquemas diferentes."""

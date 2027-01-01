@@ -7,14 +7,14 @@ from qgis.core import (QgsProcessing, QgsProcessingAlgorithm, QgsProcessingExcep
                        QgsProcessingOutputNumber,
                        QgsProcessingParameterBoolean, QgsProcessingParameterEnum, QgsProcessingParameterFile,
                        QgsProcessingParameterFolderDestination, QgsProcessingParameterMultipleLayers,
-                       QgsProcessingParameterNumber, QgsProject, QgsVectorLayer)
+                       QgsProcessingParameterNumber, QgsProcessingParameterString, QgsProcessingUtils, QgsProject, QgsVectorLayer)
 
 ESCALAS = [("1:25.000 para 1:50.000", 25000, 50000), ("1:50.000 para 1:100.000 (em teste)", 50000, 100000)]
 
 
 class Generalizar(QgsProcessingAlgorithm):
-    PASTA, CAMADAS, ESCALA, EQUID, REGRAS, FORMATO, CARREGAR, SAIDA, RELATORIO = (
-        "PASTA", "CAMADAS", "ESCALA", "EQUIDISTANCIA", "REGRAS", "FORMATO", "CARREGAR", "SAIDA", "RELATORIO")
+    PASTA, ZIPS, CAMADAS, ESCALA, EQUID, REGRAS, FORMATO, ZIPAR, NOMES, CARREGAR, SAIDA, RELATORIO = (
+        "PASTA", "ZIPS", "CAMADAS", "ESCALA", "EQUIDISTANCIA", "REGRAS", "FORMATO", "ZIPAR", "NOMES", "CARREGAR", "SAIDA", "RELATORIO")
 
     def name(self):
         return "generalizar"
@@ -28,8 +28,14 @@ class Generalizar(QgsProcessingAlgorithm):
     def shortHelpString(self):
         return ("Une as folhas de origem, generaliza as feições e grava uma base por folha de destino, "
                 "na mesma modelagem EDGV da entrada.\n\n"
-                "Entrada: uma pasta com as folhas (shapefiles em subpastas, os .zip do BDGEx ou GeoPackages) "
-                "ou camadas do projeto. Os dados de entrada nunca são alterados.\n\n"
+                "Entrada: uma pasta com as folhas (shapefiles em subpastas, os .zip do BDGEx ou GeoPackages), "
+                "os próprios arquivos .zip do BDGEx, um ou vários, ou camadas do projeto. Os dados de entrada nunca são "
+                "alterados.\n\n"
+                "Saída: a pasta com os vetores e, ao lado dela, um .zip por carta generalizada no padrão do BDGEx "
+                "(SCN_Carta_Topografica_Vetorial_EDGV_3.0-NOME-INOM-ESCALA.zip, com os shapefiles). Quem altera a carta à mão "
+                "depois precisa refazer o zip.\n\n"
+                "Nome das cartas: entra no nome do zip. Com mais de uma carta, escreva 1644-1=PALMAS; 1644-3=LAJEADO. Vazio usa "
+                "o MI.\n\n"
                 "Equidistância: 0 usa o padrão, 20 m em 1:50.000 e 40 m em 1:100.000.\n\n"
                 "Regras: arquivo JSON opcional só com o que muda em relação a regras/regras_padrao.json.\n\n"
                 "Ao final, leia o relatorio.md da pasta de saída e a camada pendencias.\n\n"
@@ -40,9 +46,11 @@ class Generalizar(QgsProcessingAlgorithm):
         pasta = getattr(QgsProcessingParameterFile, "Behavior", QgsProcessingParameterFile).Folder
         self.addParameter(QgsProcessingParameterFile(self.PASTA, "Pasta com as folhas de origem",
                                                      behavior=pasta, optional=True))
-        tipo = getattr(QgsProcessing, "SourceType", QgsProcessing).TypeVectorAnyGeometry
+        tipos = getattr(QgsProcessing, "SourceType", QgsProcessing)
         self.addParameter(QgsProcessingParameterMultipleLayers(
-            self.CAMADAS, "Ou camadas EDGV já abertas no projeto", tipo, optional=True))
+            self.ZIPS, "Ou arquivos .zip das folhas, como vêm do BDGEx (um ou vários)", tipos.TypeFile, optional=True))
+        self.addParameter(QgsProcessingParameterMultipleLayers(
+            self.CAMADAS, "Ou camadas EDGV já abertas no projeto", tipos.TypeVectorAnyGeometry, optional=True))
         self.addParameter(QgsProcessingParameterEnum(self.ESCALA, "Escalas", [e[0] for e in ESCALAS], defaultValue=0))
         self.addParameter(QgsProcessingParameterNumber(self.EQUID, "Equidistância das curvas em metros (0 = padrão da escala)",
                                                        defaultValue=0, minValue=0))
@@ -50,6 +58,10 @@ class Generalizar(QgsProcessingAlgorithm):
                                                      optional=True))
         self.addParameter(QgsProcessingParameterEnum(self.FORMATO, "Formato de saída", ["GeoPackage", "Shapefile"],
                                                      defaultValue=0))
+        self.addParameter(QgsProcessingParameterBoolean(
+            self.ZIPAR, "Gerar também um .zip por carta no padrão do BDGEx, ao lado da pasta de saída", defaultValue=True))
+        self.addParameter(QgsProcessingParameterString(
+            self.NOMES, "Nome das cartas para o .zip (ex.: 1644-1=PALMAS; 1644-3=LAJEADO; vazio = MI)", optional=True))
         self.addParameter(QgsProcessingParameterBoolean(self.CARREGAR, "Abrir o resultado no projeto", defaultValue=True))
         self.addParameter(QgsProcessingParameterFolderDestination(self.SAIDA, "Pasta de saída"))
         self.addOutput(QgsProcessingOutputFile(self.RELATORIO, "Relatório"))
@@ -58,27 +70,41 @@ class Generalizar(QgsProcessingAlgorithm):
         from .nucleo.motor import Cancelado, generalizar
         pasta = self.parameterAsString(parameters, self.PASTA, context)
         camadas = self.parameterAsLayerList(parameters, self.CAMADAS, context)
-        if not pasta and not camadas:
-            raise QgsProcessingException("Informe a pasta das folhas ou escolha as camadas do projeto.")
+        zips = [z for z in self.parameterAsFileList(parameters, self.ZIPS, context) if z]
+        if not pasta and not zips and not camadas:
+            raise QgsProcessingException("Informe a pasta das folhas, os arquivos .zip ou as camadas do projeto.")
+        for z in zips:
+            if not z.lower().endswith(".zip"):
+                raise QgsProcessingException(f"{z} não é um arquivo .zip.")
+            if not os.path.isfile(z):
+                raise QgsProcessingException(f"Não achei o arquivo {z}.")
         _, orig, dest = ESCALAS[self.parameterAsEnum(parameters, self.ESCALA, context)]
         eq = self.parameterAsInt(parameters, self.EQUID, context)
         saida = self.parameterAsString(parameters, self.SAIDA, context)
         if pasta and os.path.abspath(saida).startswith(os.path.abspath(pasta) + os.sep):
             feedback.pushInfo("Aviso: a saída fica dentro da pasta de entrada; mova-a antes de rodar de novo.")
+        zipar = self.parameterAsBool(parameters, self.ZIPAR, context)
         try:
             rel = generalizar(
-                [pasta] if pasta else [], saida, dest, orig,
+                ([pasta] if pasta else []) + zips, saida, dest, orig,
                 self.parameterAsString(parameters, self.REGRAS, context) or None,
                 {"curvas": {"equidistancia": eq}} if eq else None,
                 "SHP" if self.parameterAsEnum(parameters, self.FORMATO, context) else "GPKG",
                 [self._identifica(c) for c in camadas],
-                feedback.pushInfo, feedback.setProgress, feedback.isCanceled)
+                feedback.pushInfo, feedback.setProgress, feedback.isCanceled,
+                zips=zipar, nomes=self.parameterAsString(parameters, self.NOMES, context))
         except Cancelado:
             return {}
         except ValueError as e:
             raise QgsProcessingException(str(e))
         for a in rel["alertas"]:
             feedback.reportError(a)
+        fora = os.path.dirname(os.path.abspath(saida))
+        for z in rel["zips"].values():
+            feedback.pushInfo(f"Zip da carta: {os.path.join(fora, z)}")
+        if rel["zips"] and os.path.normcase(fora).startswith(os.path.normcase(os.path.abspath(QgsProcessingUtils.tempFolder()))):
+            feedback.reportError("A pasta de saída é temporária: os vetores e os zips somem ao fechar o QGIS. Copie-os ou escolha "
+                                 "uma pasta de saída.")
         self._saida = saida if self.parameterAsBool(parameters, self.CARREGAR, context) else None
         self._folhas = {k: v["arquivo"] for k, v in rel["folhas"].items()}
         return {self.SAIDA: saida, self.RELATORIO: os.path.join(saida, "relatorio.md")}
@@ -173,6 +199,8 @@ class Corrigir(QgsProcessingAlgorithm):
             feedback.pushInfo(f"{k}: saíram {v['sairam']} e entraram {v['entraram']} feições")
         for a in r["alertas"]:
             feedback.reportError(a)
+        for z in r.get("zips", {}).values():
+            feedback.pushInfo(f"Zip refeito: {os.path.join(os.path.dirname(os.path.abspath(pasta)), z)}")
         if not r["simulacao"]:
             self._pasta = pasta
         return {self.RELATORIO: os.path.join(pasta, "relatorio_correcoes.md"), self.MUDANCAS: r["mudancas"]}
